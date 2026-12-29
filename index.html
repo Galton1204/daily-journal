@@ -1,0 +1,2696 @@
+<!DOCTYPE html>
+<html lang="en" class="antialiased">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Daily Journal" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="theme-color" id="meta-theme-color" content="#FAF9F6" />
+  <link id="apple-touch-icon-link" rel="apple-touch-icon" sizes="180x180" href="" />
+  <link id="favicon-link" rel="icon" type="image/png" href="" />
+  <link id="manifest-link" rel="manifest" href="" />
+  <title>Daily Journal — 每日日記</title>
+
+  <!-- Google Fonts: Inter, Newsreader, and Noto Sans TC for crisp Hong Kong Cantonese -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=Noto+Sans+TC:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'Noto Sans TC', 'system-ui', '-apple-system', 'sans-serif'],
+            serif: ['Newsreader', 'Noto Sans TC', 'Georgia', 'serif'],
+          },
+          colors: {
+            ivory: '#FAF9F6',
+            obsidian: '#121417',
+            slateSurface: '#1B1F24',
+            terracotta: {
+              50: '#FDF4F1',
+              100: '#FCE7DF',
+              400: '#D98268',
+              500: '#C86D51',
+              600: '#B0583D',
+              700: '#92452D',
+            },
+          },
+        },
+      },
+    };
+  </script>
+
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+  <style>
+    body {
+      font-family: 'Inter', 'Noto Sans TC', system-ui, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .editor-content:empty:before {
+      content: attr(data-placeholder);
+      color: #9ca3af;
+      pointer-events: none;
+    }
+    .dark .editor-content:empty:before {
+      color: #6b7280;
+    }
+
+    .editor-content blockquote {
+      border-left: 3px solid #C86D51;
+      padding-left: 1rem;
+      margin: 0.75rem 0;
+      font-style: italic;
+      color: #57534e;
+    }
+    .dark .editor-content blockquote {
+      color: #a8a29e;
+    }
+
+    .editor-content ul {
+      list-style-type: disc;
+      padding-left: 1.5rem;
+      margin: 0.5rem 0;
+    }
+
+    .editor-content .checklist-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 0.5rem;
+      margin: 0.35rem 0;
+    }
+    .editor-content .checklist-item input[type="checkbox"] {
+      margin-top: 0.3rem;
+      accent-color: #C86D51;
+      width: 1rem;
+      height: 1rem;
+      cursor: pointer;
+    }
+
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+
+    /* Mobile Safe Area Support (Dynamic Island / Notch / Home Indicator) */
+    .safe-top {
+      padding-top: max(0.625rem, env(safe-area-inset-top));
+    }
+    .safe-bottom {
+      padding-bottom: max(0.375rem, env(safe-area-inset-bottom));
+    }
+
+    @media print {
+      body * {
+        visibility: hidden;
+      }
+      #print-area, #print-area * {
+        visibility: visible;
+      }
+      #print-area {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 100%;
+        display: block !important;
+        background: white !important;
+        color: #111827 !important;
+        padding: 1.5rem;
+      }
+      .print-entry {
+        page-break-inside: avoid;
+        margin-bottom: 2rem;
+        padding-bottom: 1.5rem;
+        border-bottom: 1px solid #e5e7eb;
+      }
+    }
+  </style>
+</head>
+<body class="bg-ivory text-stone-900 dark:bg-obsidian dark:text-stone-100 transition-colors duration-200 min-h-screen overflow-x-hidden">
+
+  <!-- ===================== MOBILE TOP BAR ===================== -->
+  <header class="md:hidden sticky top-0 z-30 bg-white/90 dark:bg-slateSurface/90 backdrop-blur-md border-b border-stone-200/80 dark:border-stone-800 px-4 pb-2.5 safe-top flex items-center justify-between">
+    <div class="flex items-center gap-2">
+      <div class="w-7 h-7 rounded-lg bg-terracotta-500 text-white flex items-center justify-center shadow-xs">
+        <i data-lucide="book-open" class="w-4 h-4"></i>
+      </div>
+      <span class="font-serif font-semibold text-base tracking-tight" data-i18n="appName">Daily Journal</span>
+    </div>
+    <div class="flex items-center gap-2">
+      <!-- Pill Language Switcher (Mobile) -->
+      <div class="lang-pill inline-flex items-center p-0.5 rounded-full bg-stone-100 dark:bg-obsidian border border-stone-200 dark:border-stone-700 text-[11px] font-semibold">
+        <button data-set-lang="en" class="lang-opt px-2.5 py-1 rounded-full transition">EN</button>
+        <button data-set-lang="yue" class="lang-opt px-2.5 py-1 rounded-full transition">廣東話</button>
+      </div>
+      <button id="mobile-lock-btn" class="hidden p-1.5 rounded-lg text-terracotta-600 dark:text-terracotta-400 hover:bg-terracotta-50 dark:hover:bg-terracotta-500/10 transition" title="Lock">
+        <i data-lucide="lock" class="w-4 h-4"></i>
+      </button>
+    </div>
+  </header>
+
+  <!-- ===================== APP SHELL ===================== -->
+  <div id="app-shell" class="flex min-h-screen">
+
+    <!-- Desktop Collapsible Sidebar -->
+    <aside id="desktop-sidebar" class="hidden md:flex flex-col w-64 shrink-0 border-r border-stone-200/80 dark:border-stone-800 bg-white/80 dark:bg-slateSurface/90 backdrop-blur-md transition-all duration-200 sticky top-0 h-screen z-30">
+      <div class="flex items-center justify-between px-5 py-5 border-b border-stone-200/70 dark:border-stone-800">
+        <div class="flex items-center gap-2.5 overflow-hidden">
+          <div class="w-8 h-8 rounded-xl bg-terracotta-500 text-white flex items-center justify-center shrink-0 shadow-sm">
+            <i data-lucide="book-open" class="w-4 h-4"></i>
+          </div>
+          <div class="sidebar-label truncate">
+            <h1 class="font-serif font-semibold text-lg leading-tight tracking-tight" data-i18n="appName">Daily Journal</h1>
+            <p class="text-[11px] text-stone-500 dark:text-stone-400" data-i18n="appTagline">One page per day</p>
+          </div>
+        </div>
+        <button id="toggle-sidebar-btn" class="p-1.5 rounded-lg text-stone-400 hover:text-stone-700 dark:hover:text-stone-200 hover:bg-stone-100 dark:hover:bg-stone-800 transition">
+          <i data-lucide="panel-left-close" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <!-- Instant Bilingual Toggle (Desktop Sidebar) -->
+      <div class="sidebar-label px-4 pt-4 pb-1">
+        <div class="lang-pill grid grid-cols-2 p-1 rounded-xl bg-stone-100 dark:bg-obsidian border border-stone-200/80 dark:border-stone-800 text-xs font-semibold">
+          <button data-set-lang="en" class="lang-opt py-1.5 rounded-lg transition text-center">EN</button>
+          <button data-set-lang="yue" class="lang-opt py-1.5 rounded-lg transition text-center">廣東話</button>
+        </div>
+      </div>
+
+      <nav class="flex-1 px-3 py-3 space-y-1">
+        <button data-nav="today" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition">
+          <i data-lucide="pen-line" class="w-4 h-4 shrink-0"></i>
+          <span class="sidebar-label" data-i18n="navToday">Today</span>
+        </button>
+        <button data-nav="timeline" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition">
+          <i data-lucide="clock" class="w-4 h-4 shrink-0"></i>
+          <span class="sidebar-label" data-i18n="navTimeline">Timeline</span>
+        </button>
+        <button data-nav="calendar" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition">
+          <i data-lucide="calendar" class="w-4 h-4 shrink-0"></i>
+          <span class="sidebar-label" data-i18n="navCalendar">Calendar</span>
+        </button>
+        <button data-nav="search" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition">
+          <i data-lucide="search" class="w-4 h-4 shrink-0"></i>
+          <span class="sidebar-label" data-i18n="navSearch">Search</span>
+        </button>
+        <button data-nav="insights" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition">
+          <i data-lucide="bar-chart-3" class="w-4 h-4 shrink-0"></i>
+          <span class="sidebar-label" data-i18n="navInsights">Insights</span>
+        </button>
+        <button data-nav="settings" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition">
+          <i data-lucide="settings" class="w-4 h-4 shrink-0"></i>
+          <span class="sidebar-label" data-i18n="navSettings">Settings</span>
+        </button>
+      </nav>
+
+      <div class="p-3 border-t border-stone-200/70 dark:border-stone-800 space-y-1.5">
+        <button id="sidebar-theme-btn" class="w-full flex items-center gap-3 px-3 py-2 rounded-xl text-xs font-medium text-stone-600 dark:text-stone-300 hover:bg-stone-100 dark:hover:bg-stone-800 transition">
+          <i data-lucide="moon" class="w-4 h-4 shrink-0"></i>
+          <span class="sidebar-label" data-i18n="toggleTheme">Toggle Theme</span>
+        </button>
+        <button id="sidebar-lock-btn" class="hidden w-full flex items-center gap-3 px-3 py-2 rounded-xl text-xs font-medium text-terracotta-600 dark:text-terracotta-400 hover:bg-terracotta-50 dark:hover:bg-terracotta-500/10 transition">
+          <i data-lucide="lock" class="w-4 h-4 shrink-0"></i>
+          <span class="sidebar-label" data-i18n="lockJournal">Lock Journal</span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- Main Content Area -->
+    <main class="flex-1 min-w-0 pb-24 md:pb-10">
+      <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 pt-4 sm:pt-8">
+
+        <!-- ==================== 1. TODAY (PAGE EDITOR) ==================== -->
+        <section id="screen-today" class="screen-section space-y-5">
+          <!-- Date & Controls Header -->
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-2">
+              <button id="prev-day-btn" class="p-2 rounded-xl bg-white dark:bg-slateSurface border border-stone-200 dark:border-stone-800 hover:bg-stone-50 dark:hover:bg-stone-800 transition">
+                <i data-lucide="chevron-left" class="w-4 h-4"></i>
+              </button>
+              <div class="px-2">
+                <div id="editor-weekday" class="text-xs font-semibold uppercase tracking-wider text-terracotta-600 dark:text-terracotta-400">Tuesday</div>
+                <h2 id="editor-date-display" class="font-serif text-xl sm:text-2xl font-semibold tracking-tight">Dec 29, 2026</h2>
+              </div>
+              <button id="next-day-btn" class="p-2 rounded-xl bg-white dark:bg-slateSurface border border-stone-200 dark:border-stone-800 hover:bg-stone-50 dark:hover:bg-stone-800 transition">
+                <i data-lucide="chevron-right" class="w-4 h-4"></i>
+              </button>
+              <button id="jump-today-btn" class="hidden ml-1 px-3 py-1.5 rounded-full text-xs font-medium bg-terracotta-500 text-white hover:bg-terracotta-600 transition shadow-sm" data-i18n="jumpToday">
+                Jump to Today
+              </button>
+            </div>
+
+            <div class="flex items-center gap-2.5">
+              <span id="autosave-status" class="text-xs text-stone-400 dark:text-stone-500 font-medium">Saved</span>
+              <span class="text-stone-300 dark:text-stone-700">•</span>
+              <span id="word-count" class="text-xs text-stone-500 dark:text-stone-400 font-medium">0 words</span>
+              <button id="star-entry-btn" class="p-2 rounded-xl bg-white dark:bg-slateSurface border border-stone-200 dark:border-stone-800 hover:bg-stone-50 dark:hover:bg-stone-800 transition">
+                <i data-lucide="star" class="w-4 h-4 text-stone-400"></i>
+              </button>
+            </div>
+          </div>
+
+          <!-- Main Paper Card -->
+          <div class="bg-white dark:bg-slateSurface rounded-2xl border border-stone-200/80 dark:border-stone-800 shadow-sm overflow-hidden">
+            <!-- Title Input -->
+            <div class="px-5 sm:px-7 pt-6 pb-3 border-b border-stone-100 dark:border-stone-800/70">
+              <input
+                id="editor-title"
+                type="text"
+                placeholder="Give today a title..."
+                class="w-full bg-transparent font-serif text-2xl sm:text-3xl font-medium placeholder-stone-300 dark:placeholder-stone-600 focus:outline-none"
+              />
+            </div>
+
+            <!-- Compact Formatting Toolbar -->
+            <div class="px-5 sm:px-7 py-2 bg-stone-50/70 dark:bg-obsidian/40 border-b border-stone-100 dark:border-stone-800/70 flex items-center gap-1 overflow-x-auto no-scrollbar">
+              <button data-cmd="bold" class="fmt-btn p-1.5 rounded-lg text-stone-600 dark:text-stone-300 hover:bg-stone-200/70 dark:hover:bg-stone-800 transition" title="Bold">
+                <i data-lucide="bold" class="w-4 h-4"></i>
+              </button>
+              <button data-cmd="italic" class="fmt-btn p-1.5 rounded-lg text-stone-600 dark:text-stone-300 hover:bg-stone-200/70 dark:hover:bg-stone-800 transition" title="Italic">
+                <i data-lucide="italic" class="w-4 h-4"></i>
+              </button>
+              <button data-cmd="insertUnorderedList" class="fmt-btn p-1.5 rounded-lg text-stone-600 dark:text-stone-300 hover:bg-stone-200/70 dark:hover:bg-stone-800 transition" title="Bullet List">
+                <i data-lucide="list" class="w-4 h-4"></i>
+              </button>
+              <button id="fmt-checklist-btn" class="p-1.5 rounded-lg text-stone-600 dark:text-stone-300 hover:bg-stone-200/70 dark:hover:bg-stone-800 transition" title="Checklist">
+                <i data-lucide="check-square" class="w-4 h-4"></i>
+              </button>
+              <button id="fmt-quote-btn" class="p-1.5 rounded-lg text-stone-600 dark:text-stone-300 hover:bg-stone-200/70 dark:hover:bg-stone-800 transition" title="Quote">
+                <i data-lucide="quote" class="w-4 h-4"></i>
+              </button>
+            </div>
+
+            <!-- Rich Text Body -->
+            <div class="px-5 sm:px-7 py-5">
+              <div
+                id="editor-body"
+                contenteditable="true"
+                data-placeholder="Write about your day..."
+                class="editor-content min-h-[220px] sm:min-h-[260px] text-base leading-relaxed text-stone-800 dark:text-stone-200 focus:outline-none"
+              ></div>
+            </div>
+
+            <!-- Photo Strip -->
+            <div class="px-5 sm:px-7 py-4 border-t border-stone-100 dark:border-stone-800/70 bg-stone-50/40 dark:bg-obsidian/20">
+              <div class="flex items-center justify-between mb-3">
+                <span class="text-xs font-semibold uppercase tracking-wider text-stone-500 dark:text-stone-400 flex items-center gap-1.5">
+                  <i data-lucide="image" class="w-3.5 h-3.5"></i> <span data-i18n="photosLabel">Photos</span> (<span id="editor-photo-count">0</span>)
+                </span>
+                <label class="cursor-pointer inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium bg-stone-900 dark:bg-stone-100 text-white dark:text-stone-900 hover:opacity-90 transition shadow-sm">
+                  <i data-lucide="plus" class="w-3.5 h-3.5"></i> <span data-i18n="addPhotos">Add Photos</span>
+                  <input id="photo-upload-input" type="file" accept="image/*" multiple class="hidden" />
+                </label>
+              </div>
+              <div id="editor-photo-strip" class="flex items-center gap-3 overflow-x-auto pb-1 no-scrollbar min-h-[40px]"></div>
+            </div>
+          </div>
+
+          <!-- Mood & Tags Row -->
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <!-- Mood Picker -->
+            <div class="bg-white dark:bg-slateSurface rounded-2xl border border-stone-200/80 dark:border-stone-800 p-5 shadow-sm">
+              <h3 class="text-xs font-semibold uppercase tracking-wider text-stone-500 dark:text-stone-400 mb-3" data-i18n="howWasDay">How was your day?</h3>
+              <div id="mood-picker" class="grid grid-cols-5 gap-2"></div>
+            </div>
+
+            <!-- Tags -->
+            <div class="bg-white dark:bg-slateSurface rounded-2xl border border-stone-200/80 dark:border-stone-800 p-5 shadow-sm">
+              <h3 class="text-xs font-semibold uppercase tracking-wider text-stone-500 dark:text-stone-400 mb-3" data-i18n="tagsLabel">Tags</h3>
+              <div id="editor-tags-list" class="flex flex-wrap gap-1.5 mb-3"></div>
+              <div class="flex items-center gap-2">
+                <input
+                  id="tag-input"
+                  type="text"
+                  placeholder="Add tag..."
+                  class="flex-1 text-sm px-3 py-2 rounded-xl bg-stone-50 dark:bg-obsidian border border-stone-200 dark:border-stone-700 focus:outline-none focus:border-terracotta-500"
+                />
+                <button id="add-tag-btn" class="px-3 py-2 rounded-xl text-xs font-medium bg-stone-100 dark:bg-stone-800 hover:bg-stone-200 dark:hover:bg-stone-700 transition" data-i18n="addBtn">Add</button>
+              </div>
+              <div id="tag-suggestions" class="flex flex-wrap gap-1.5 mt-2.5"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==================== 2. TIMELINE ==================== -->
+        <section id="screen-timeline" class="screen-section hidden space-y-6">
+          <div>
+            <h2 class="font-serif text-2xl sm:text-3xl font-semibold tracking-tight" data-i18n="navTimeline">Timeline</h2>
+            <p class="text-sm text-stone-500 dark:text-stone-400" data-i18n="timelineSubtitle">Your memories in reverse chronological order</p>
+          </div>
+
+          <div id="on-this-day-container" class="hidden"></div>
+          <div id="timeline-feed" class="space-y-8"></div>
+        </section>
+
+        <!-- ==================== 3. CALENDAR ==================== -->
+        <section id="screen-calendar" class="screen-section hidden space-y-6">
+          <div class="flex items-center justify-between">
+            <div>
+              <h2 class="font-serif text-2xl sm:text-3xl font-semibold tracking-tight" data-i18n="navCalendar">Calendar</h2>
+              <p class="text-sm text-stone-500 dark:text-stone-400" data-i18n="calendarSubtitle">Tap any day to preview or open its page</p>
+            </div>
+            <button id="cal-today-btn" class="px-3.5 py-1.5 rounded-xl text-xs font-medium bg-white dark:bg-slateSurface border border-stone-200 dark:border-stone-800 hover:bg-stone-50 dark:hover:bg-stone-800 transition" data-i18n="navToday">
+              Today
+            </button>
+          </div>
+
+          <div class="bg-white dark:bg-slateSurface rounded-2xl border border-stone-200/80 dark:border-stone-800 p-5 shadow-sm">
+            <div class="flex items-center justify-between mb-5">
+              <button id="cal-prev-month" class="p-2 rounded-xl hover:bg-stone-100 dark:hover:bg-stone-800 transition">
+                <i data-lucide="chevron-left" class="w-5 h-5"></i>
+              </button>
+              <h3 id="cal-month-label" class="font-serif text-xl font-semibold">December 2026</h3>
+              <button id="cal-next-month" class="p-2 rounded-xl hover:bg-stone-100 dark:hover:bg-stone-800 transition">
+                <i data-lucide="chevron-right" class="w-5 h-5"></i>
+              </button>
+            </div>
+
+            <div id="cal-weekday-headers" class="grid grid-cols-7 text-center text-xs font-semibold text-stone-400 uppercase tracking-wider mb-2"></div>
+            <div id="calendar-grid" class="grid grid-cols-7 gap-1 sm:gap-2"></div>
+          </div>
+
+          <div id="calendar-day-preview" class="bg-white dark:bg-slateSurface rounded-2xl border border-stone-200/80 dark:border-stone-800 p-5 shadow-sm"></div>
+        </section>
+
+        <!-- ==================== 4. SEARCH ==================== -->
+        <section id="screen-search" class="screen-section hidden space-y-5">
+          <div>
+            <h2 class="font-serif text-2xl sm:text-3xl font-semibold tracking-tight" data-i18n="navSearch">Search</h2>
+            <p class="text-sm text-stone-500 dark:text-stone-400" data-i18n="searchSubtitle">Find entries by keyword, date, mood, tag, or photos</p>
+          </div>
+
+          <div class="bg-white dark:bg-slateSurface rounded-2xl border border-stone-200/80 dark:border-stone-800 p-4 sm:p-5 shadow-sm space-y-4">
+            <div class="relative">
+              <i data-lucide="search" class="w-4 h-4 text-stone-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+              <input
+                id="search-query"
+                type="text"
+                placeholder="Search titles, text, tags, or photo captions..."
+                class="w-full pl-10 pr-4 py-2.5 rounded-xl bg-stone-50 dark:bg-obsidian border border-stone-200 dark:border-stone-700 text-sm focus:outline-none focus:border-terracotta-500"
+              />
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+              <div>
+                <label class="block text-[11px] font-semibold uppercase text-stone-400 mb-1" data-i18n="fromDate">From Date</label>
+                <input id="search-from" type="date" class="w-full px-3 py-2 rounded-xl bg-stone-50 dark:bg-obsidian border border-stone-200 dark:border-stone-700 text-xs" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-semibold uppercase text-stone-400 mb-1" data-i18n="toDate">To Date</label>
+                <input id="search-to" type="date" class="w-full px-3 py-2 rounded-xl bg-stone-50 dark:bg-obsidian border border-stone-200 dark:border-stone-700 text-xs" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-semibold uppercase text-stone-400 mb-1" data-i18n="moodLabel">Mood</label>
+                <select id="search-mood" class="w-full px-3 py-2 rounded-xl bg-stone-50 dark:bg-obsidian border border-stone-200 dark:border-stone-700 text-xs"></select>
+              </div>
+              <div>
+                <label class="block text-[11px] font-semibold uppercase text-stone-400 mb-1" data-i18n="tagLabel">Tag</label>
+                <select id="search-tag" class="w-full px-3 py-2 rounded-xl bg-stone-50 dark:bg-obsidian border border-stone-200 dark:border-stone-700 text-xs"></select>
+              </div>
+            </div>
+
+            <div class="flex flex-wrap items-center justify-between gap-3 pt-1">
+              <div class="flex flex-wrap items-center gap-4">
+                <label class="inline-flex items-center gap-2 text-xs font-medium cursor-pointer">
+                  <input id="search-starred" type="checkbox" class="rounded accent-terracotta-500 w-4 h-4" />
+                  <span data-i18n="starredOnly">Starred only</span>
+                </label>
+                <label class="inline-flex items-center gap-2 text-xs font-medium cursor-pointer">
+                  <input id="search-photos" type="checkbox" class="rounded accent-terracotta-500 w-4 h-4" />
+                  <span data-i18n="hasPhotos">Has photos</span>
+                </label>
+              </div>
+              <button id="search-clear-btn" class="text-xs font-medium text-terracotta-600 dark:text-terracotta-400 hover:underline" data-i18n="clearFilters">
+                Clear Filters
+              </button>
+            </div>
+          </div>
+
+          <div class="flex items-center justify-between text-xs text-stone-500 dark:text-stone-400 px-1">
+            <span id="search-result-count">0 results</span>
+          </div>
+
+          <div id="search-results" class="space-y-3"></div>
+        </section>
+
+        <!-- ==================== 5. INSIGHTS ==================== -->
+        <section id="screen-insights" class="screen-section hidden space-y-6">
+          <div>
+            <h2 class="font-serif text-2xl sm:text-3xl font-semibold tracking-tight" data-i18n="navInsights">Insights</h2>
+            <p class="text-sm text-stone-500 dark:text-stone-400" data-i18n="insightsSubtitle">Your writing habits, streaks, and mood trends</p>
+          </div>
+
+          <div class="grid grid-cols-2 sm:grid-cols-5 gap-3">
+            <div class="bg-white dark:bg-slateSurface rounded-2xl border border-stone-200/80 dark:border-stone-800 p-4 shadow-sm">
+              <div class="text-xs text-stone-500 dark:text-stone-400" data-i18n="statCurrentStreak">Current Streak</div>
+              <div id="stat-current-streak" class="text-2xl font-bold mt-1 text-terracotta-600 dark:text-terracotta-400">0</div>
+            </div>
+            <div class="bg-white dark:bg-slateSurface rounded-2xl border border-stone-200/80 dark:border-stone-800 p-4 shadow-sm">
+              <div class="text-xs text-stone-500 dark:text-stone-400" data-i18n="statLongestStreak">Longest Streak</div>
+              <div id="stat-longest-streak" class="text-2xl font-bold mt-1">0</div>
+            </div>
+            <div class="bg-white dark:bg-slateSurface rounded-2xl border border-stone-200/80 dark:border-stone-800 p-4 shadow-sm">
+              <div class="text-xs text-stone-500 dark:text-stone-400" data-i18n="statTotalEntries">Total Entries</div>
+              <div id="stat-total-entries" class="text-2xl font-bold mt-1">0</div>
+            </div>
+            <div class="bg-white dark:bg-slateSurface rounded-2xl border border-stone-200/80 dark:border-stone-800 p-4 shadow-sm">
+              <div class="text-xs text-stone-500 dark:text-stone-400" data-i18n="statTotalPhotos">Total Photos</div>
+              <div id="stat-total-photos" class="text-2xl font-bold mt-1">0</div>
+            </div>
+            <div class="col-span-2 sm:col-span-1 bg-white dark:bg-slateSurface rounded-2xl border border-stone-200/80 dark:border-stone-800 p-4 shadow-sm">
+              <div class="text-xs text-stone-500 dark:text-stone-400" data-i18n="statAvgMood">Avg Mood</div>
+              <div id="stat-avg-mood" class="text-2xl font-bold mt-1">—</div>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+            <div class="bg-white dark:bg-slateSurface rounded-2xl border border-stone-200/80 dark:border-stone-800 p-5 shadow-sm">
+              <h3 class="text-sm font-semibold mb-4" data-i18n="chartMoodTrend">Mood Trend</h3>
+              <div class="h-60 relative">
+                <canvas id="mood-trend-chart"></canvas>
+              </div>
+            </div>
+            <div class="bg-white dark:bg-slateSurface rounded-2xl border border-stone-200/80 dark:border-stone-800 p-5 shadow-sm">
+              <h3 class="text-sm font-semibold mb-4" data-i18n="chartEntriesMonth">Entries per Month</h3>
+              <div class="h-60 relative">
+                <canvas id="entries-month-chart"></canvas>
+              </div>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+            <div class="bg-white dark:bg-slateSurface rounded-2xl border border-stone-200/80 dark:border-stone-800 p-5 shadow-sm">
+              <h3 class="text-sm font-semibold mb-4" data-i18n="moodDistribution">Mood Distribution</h3>
+              <div id="mood-distribution-bars" class="space-y-3"></div>
+            </div>
+            <div class="bg-white dark:bg-slateSurface rounded-2xl border border-stone-200/80 dark:border-stone-800 p-5 shadow-sm">
+              <h3 class="text-sm font-semibold mb-4" data-i18n="topTags">Top Tags</h3>
+              <div id="top-tags-list" class="space-y-2.5"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==================== 6. SETTINGS ==================== -->
+        <section id="screen-settings" class="screen-section hidden space-y-6">
+          <div>
+            <h2 class="font-serif text-2xl sm:text-3xl font-semibold tracking-tight" data-i18n="navSettings">Settings</h2>
+            <p class="text-sm text-stone-500 dark:text-stone-400" data-i18n="settingsSubtitle">Language, privacy, appearance, reminders, and offline backups</p>
+          </div>
+
+          <!-- Language Setting -->
+          <div class="bg-white dark:bg-slateSurface rounded-2xl border border-stone-200/80 dark:border-stone-800 p-5 shadow-sm flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h3 class="text-sm font-semibold" data-i18n="languageTitle">Language</h3>
+              <p class="text-xs text-stone-500 dark:text-stone-400" data-i18n="languageDesc">Switch between English and Hong Kong Cantonese</p>
+            </div>
+            <div class="lang-pill inline-flex items-center p-1 rounded-xl bg-stone-100 dark:bg-obsidian border border-stone-200 dark:border-stone-700 text-xs font-semibold">
+              <button data-set-lang="en" class="lang-opt px-3.5 py-1.5 rounded-lg transition">English</button>
+              <button data-set-lang="yue" class="lang-opt px-3.5 py-1.5 rounded-lg transition">廣東話</button>
+            </div>
+          </div>
+
+          <!-- Appearance -->
+          <div class="bg-white dark:bg-slateSurface rounded-2xl border border-stone-200/80 dark:border-stone-800 p-5 shadow-sm flex items-center justify-between">
+            <div>
+              <h3 class="text-sm font-semibold" data-i18n="appearanceTitle">Appearance</h3>
+              <p class="text-xs text-stone-500 dark:text-stone-400" data-i18n="appearanceDesc">Switch between warm paper Light Mode and calm Dark Mode</p>
+            </div>
+            <button id="settings-theme-toggle" class="px-4 py-2 rounded-xl text-xs font-medium bg-stone-100 dark:bg-stone-800 hover:bg-stone-200 dark:hover:bg-stone-700 transition flex items-center gap-2">
+              <i data-lucide="sun-moon" class="w-4 h-4"></i>
+              <span id="settings-theme-label">Light Mode</span>
+            </button>
+          </div>
+
+          <!-- App Lock & Privacy -->
+          <div class="bg-white dark:bg-slateSurface rounded-2xl border border-stone-200/80 dark:border-stone-800 p-5 shadow-sm space-y-4">
+            <div class="flex items-center justify-between">
+              <div>
+                <h3 class="text-sm font-semibold flex items-center gap-2">
+                  <i data-lucide="shield-check" class="w-4 h-4 text-terracotta-500"></i> <span data-i18n="appLockTitle">App Lock (PIN)</span>
+                </h3>
+                <p class="text-xs text-stone-500 dark:text-stone-400" data-i18n="appLockDesc">Protect your journal with a 4-digit PIN</p>
+              </div>
+              <label class="relative inline-flex items-center cursor-pointer">
+                <input id="setting-pin-toggle" type="checkbox" class="sr-only peer" />
+                <div class="w-10 h-6 bg-stone-200 dark:bg-stone-700 rounded-full peer peer-checked:bg-terracotta-500 after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:after:translate-x-4"></div>
+              </label>
+            </div>
+
+            <div id="pin-controls" class="hidden pt-3 border-t border-stone-100 dark:border-stone-800 space-y-3">
+              <div class="flex flex-wrap gap-2">
+                <button id="change-pin-btn" class="px-3.5 py-2 rounded-xl text-xs font-medium bg-stone-100 dark:bg-stone-800 hover:bg-stone-200 dark:hover:bg-stone-700 transition" data-i18n="changePin">
+                  Change PIN
+                </button>
+                <button id="lock-now-btn" class="px-3.5 py-2 rounded-xl text-xs font-medium bg-terracotta-500 text-white hover:bg-terracotta-600 transition" data-i18n="lockNow">
+                  Lock Now
+                </button>
+              </div>
+              <label class="flex items-center justify-between text-xs pt-1 cursor-pointer">
+                <span class="text-stone-600 dark:text-stone-300" data-i18n="autoLockDesc">Auto-lock when switching tabs or minimizing</span>
+                <input id="setting-autolock-toggle" type="checkbox" class="rounded accent-terracotta-500 w-4 h-4" />
+              </label>
+            </div>
+          </div>
+
+          <!-- Daily Reminder -->
+          <div class="bg-white dark:bg-slateSurface rounded-2xl border border-stone-200/80 dark:border-stone-800 p-5 shadow-sm space-y-4">
+            <div class="flex items-center justify-between">
+              <div>
+                <h3 class="text-sm font-semibold flex items-center gap-2">
+                  <i data-lucide="bell" class="w-4 h-4 text-terracotta-500"></i> <span data-i18n="reminderTitle">Daily Reminder</span>
+                </h3>
+                <p class="text-xs text-stone-500 dark:text-stone-400" data-i18n="reminderDesc">Gentle nudge to write your daily page</p>
+              </div>
+              <label class="relative inline-flex items-center cursor-pointer">
+                <input id="setting-reminder-toggle" type="checkbox" class="sr-only peer" />
+                <div class="w-10 h-6 bg-stone-200 dark:bg-stone-700 rounded-full peer peer-checked:bg-terracotta-500 after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:after:translate-x-4"></div>
+              </label>
+            </div>
+            <div class="flex flex-wrap items-center gap-3">
+              <input id="setting-reminder-time" type="time" value="20:00" class="px-3 py-2 rounded-xl bg-stone-50 dark:bg-obsidian border border-stone-200 dark:border-stone-700 text-xs" />
+              <button id="test-notification-btn" class="px-3.5 py-2 rounded-xl text-xs font-medium bg-stone-100 dark:bg-stone-800 hover:bg-stone-200 dark:hover:bg-stone-700 transition" data-i18n="testNotification">
+                Test Notification
+              </button>
+            </div>
+          </div>
+
+          <!-- Export & Backup -->
+          <div class="bg-white dark:bg-slateSurface rounded-2xl border border-stone-200/80 dark:border-stone-800 p-5 shadow-sm space-y-5">
+            <div>
+              <h3 class="text-sm font-semibold flex items-center gap-2">
+                <i data-lucide="download" class="w-4 h-4 text-terracotta-500"></i> <span data-i18n="exportBackupTitle">Export & Backup</span>
+              </h3>
+              <p class="text-xs text-stone-500 dark:text-stone-400" data-i18n="exportBackupDesc">Your data stays offline on this device. Back up regularly.</p>
+            </div>
+
+            <div class="p-4 rounded-xl bg-stone-50 dark:bg-obsidian/60 border border-stone-200/60 dark:border-stone-800 space-y-3">
+              <div class="text-xs font-semibold" data-i18n="exportPdfRange">Export PDF (Date Range)</div>
+              <div class="flex flex-wrap items-end gap-3">
+                <div>
+                  <label class="block text-[11px] text-stone-400 mb-1" data-i18n="fromDate">From</label>
+                  <input id="pdf-from-date" type="date" class="px-3 py-1.5 rounded-lg bg-white dark:bg-slateSurface border border-stone-200 dark:border-stone-700 text-xs" />
+                </div>
+                <div>
+                  <label class="block text-[11px] text-stone-400 mb-1" data-i18n="toDate">To</label>
+                  <input id="pdf-to-date" type="date" class="px-3 py-1.5 rounded-lg bg-white dark:bg-slateSurface border border-stone-200 dark:border-stone-700 text-xs" />
+                </div>
+                <button id="export-pdf-btn" class="px-4 py-2 rounded-xl text-xs font-medium bg-stone-900 dark:bg-stone-100 text-white dark:text-stone-900 hover:opacity-90 transition" data-i18n="exportPdfBtn">
+                  Export PDF
+                </button>
+              </div>
+            </div>
+
+            <div class="flex flex-wrap gap-2.5">
+              <button id="export-json-btn" class="px-4 py-2 rounded-xl text-xs font-medium bg-terracotta-500 text-white hover:bg-terracotta-600 transition" data-i18n="backupJsonBtn">
+                Backup JSON
+              </button>
+              <button id="export-csv-btn" class="px-4 py-2 rounded-xl text-xs font-medium bg-stone-100 dark:bg-stone-800 hover:bg-stone-200 dark:hover:bg-stone-700 transition" data-i18n="exportCsvBtn">
+                Export CSV
+              </button>
+              <label class="cursor-pointer px-4 py-2 rounded-xl text-xs font-medium bg-stone-100 dark:bg-stone-800 hover:bg-stone-200 dark:hover:bg-stone-700 transition inline-flex items-center gap-1.5">
+                <i data-lucide="upload" class="w-3.5 h-3.5"></i> <span data-i18n="restoreJsonBtn">Restore JSON</span>
+                <input id="import-json-input" type="file" accept=".json,application/json" class="hidden" />
+              </label>
+            </div>
+          </div>
+
+          <!-- Storage & Data -->
+          <div class="bg-white dark:bg-slateSurface rounded-2xl border border-stone-200/80 dark:border-stone-800 p-5 shadow-sm space-y-4">
+            <div class="flex items-center justify-between">
+              <div>
+                <h3 class="text-sm font-semibold" data-i18n="storageTitle">Storage & Data</h3>
+                <p class="text-xs text-stone-500 dark:text-stone-400" data-i18n="storageDesc">Stored locally in IndexedDB</p>
+              </div>
+              <span id="storage-usage-badge" class="px-3 py-1 rounded-full text-xs font-semibold bg-stone-100 dark:bg-stone-800">0 MB</span>
+            </div>
+            <div class="flex flex-wrap gap-2.5">
+              <button id="reset-all-btn" class="px-4 py-2 rounded-xl text-xs font-medium bg-red-50 dark:bg-red-950/50 text-red-600 dark:text-red-400 hover:bg-red-100 dark:hover:bg-red-950 transition" data-i18n="resetAllBtn">
+                Clear All Data
+              </button>
+            </div>
+          </div>
+        </section>
+
+      </div>
+    </main>
+
+    <!-- Mobile Bottom Navigation Bar -->
+    <nav class="md:hidden fixed bottom-0 left-0 right-0 bg-white/95 dark:bg-slateSurface/95 backdrop-blur-md border-t border-stone-200 dark:border-stone-800 z-30 px-1 pt-1.5 safe-bottom">
+      <div class="grid grid-cols-6 gap-0.5 max-w-md mx-auto">
+        <button data-nav="today" class="nav-btn-mobile flex flex-col items-center justify-center py-1.5 rounded-xl text-[10px] font-medium transition">
+          <i data-lucide="pen-line" class="w-4 h-4 mb-0.5"></i><span data-i18n="navToday">Today</span>
+        </button>
+        <button data-nav="timeline" class="nav-btn-mobile flex flex-col items-center justify-center py-1.5 rounded-xl text-[10px] font-medium transition">
+          <i data-lucide="clock" class="w-4 h-4 mb-0.5"></i><span data-i18n="navTimeline">Timeline</span>
+        </button>
+        <button data-nav="calendar" class="nav-btn-mobile flex flex-col items-center justify-center py-1.5 rounded-xl text-[10px] font-medium transition">
+          <i data-lucide="calendar" class="w-4 h-4 mb-0.5"></i><span data-i18n="navCalendar">Calendar</span>
+        </button>
+        <button data-nav="search" class="nav-btn-mobile flex flex-col items-center justify-center py-1.5 rounded-xl text-[10px] font-medium transition">
+          <i data-lucide="search" class="w-4 h-4 mb-0.5"></i><span data-i18n="navSearch">Search</span>
+        </button>
+        <button data-nav="insights" class="nav-btn-mobile flex flex-col items-center justify-center py-1.5 rounded-xl text-[10px] font-medium transition">
+          <i data-lucide="bar-chart-3" class="w-4 h-4 mb-0.5"></i><span data-i18n="navInsights">Insights</span>
+        </button>
+        <button data-nav="settings" class="nav-btn-mobile flex flex-col items-center justify-center py-1.5 rounded-xl text-[10px] font-medium transition">
+          <i data-lucide="settings" class="w-4 h-4 mb-0.5"></i><span data-i18n="navSettings">Settings</span>
+        </button>
+      </div>
+    </nav>
+  </div>
+
+  <!-- ===================== LIGHTBOX MODAL ===================== -->
+  <div id="lightbox-modal" class="hidden fixed inset-0 z-50 bg-black/85 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white dark:bg-slateSurface rounded-2xl max-w-2xl w-full overflow-hidden shadow-2xl border border-stone-700/40">
+      <div class="relative bg-black flex items-center justify-center max-h-[60vh]">
+        <img id="lightbox-img" src="" alt="Journal photo" class="max-h-[60vh] w-auto object-contain" />
+        <button id="lightbox-close" class="absolute top-3 right-3 p-2 rounded-full bg-black/60 text-white hover:bg-black/80 transition">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <div class="p-4 sm:p-5 space-y-3">
+        <input id="lightbox-caption" type="text" placeholder="Add a caption..." class="w-full px-3 py-2 rounded-xl bg-stone-50 dark:bg-obsidian border border-stone-200 dark:border-stone-700 text-sm focus:outline-none focus:border-terracotta-500" />
+        <div class="flex items-center justify-between">
+          <div class="flex items-center gap-2">
+            <button id="lightbox-move-left" class="px-3 py-1.5 rounded-xl text-xs font-medium bg-stone-100 dark:bg-stone-800 hover:bg-stone-200 dark:hover:bg-stone-700 transition flex items-center gap-1">
+              <i data-lucide="arrow-left" class="w-3.5 h-3.5"></i> <span data-i18n="moveLeft">Move Left</span>
+            </button>
+            <button id="lightbox-move-right" class="px-3 py-1.5 rounded-xl text-xs font-medium bg-stone-100 dark:bg-stone-800 hover:bg-stone-200 dark:hover:bg-stone-700 transition flex items-center gap-1">
+              <span data-i18n="moveRight">Move Right</span> <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
+            </button>
+          </div>
+          <button id="lightbox-delete" class="px-3 py-1.5 rounded-xl text-xs font-medium bg-red-50 dark:bg-red-950/50 text-red-600 dark:text-red-400 hover:bg-red-100 transition flex items-center gap-1">
+            <i data-lucide="trash-2" class="w-3.5 h-3.5"></i> <span data-i18n="deleteBtn">Delete</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================== PIN LOCK / SETUP OVERLAY ===================== -->
+  <div id="pin-overlay" class="hidden fixed inset-0 z-50 bg-ivory dark:bg-obsidian flex items-center justify-center p-4">
+    <div class="max-w-xs w-full text-center space-y-6">
+      <div class="w-12 h-12 rounded-2xl bg-terracotta-500 text-white flex items-center justify-center mx-auto shadow-md">
+        <i data-lucide="lock" class="w-6 h-6"></i>
+      </div>
+      <div>
+        <h2 id="pin-title" class="font-serif text-2xl font-semibold">Unlock Journal</h2>
+        <p id="pin-subtitle" class="text-xs text-stone-500 dark:text-stone-400 mt-1">Enter your 4-digit PIN</p>
+      </div>
+      <div id="pin-dots" class="flex items-center justify-center gap-4">
+        <div class="w-3.5 h-3.5 rounded-full border-2 border-stone-400 transition"></div>
+        <div class="w-3.5 h-3.5 rounded-full border-2 border-stone-400 transition"></div>
+        <div class="w-3.5 h-3.5 rounded-full border-2 border-stone-400 transition"></div>
+        <div class="w-3.5 h-3.5 rounded-full border-2 border-stone-400 transition"></div>
+      </div>
+      <div id="pin-error" class="text-xs text-red-500 h-4 font-medium"></div>
+      <div class="grid grid-cols-3 gap-3">
+        <button data-pin="1" class="pin-key py-3.5 rounded-2xl bg-white dark:bg-slateSurface border border-stone-200 dark:border-stone-800 text-lg font-semibold hover:bg-stone-50 dark:hover:bg-stone-800 transition">1</button>
+        <button data-pin="2" class="pin-key py-3.5 rounded-2xl bg-white dark:bg-slateSurface border border-stone-200 dark:border-stone-800 text-lg font-semibold hover:bg-stone-50 dark:hover:bg-stone-800 transition">2</button>
+        <button data-pin="3" class="pin-key py-3.5 rounded-2xl bg-white dark:bg-slateSurface border border-stone-200 dark:border-stone-800 text-lg font-semibold hover:bg-stone-50 dark:hover:bg-stone-800 transition">3</button>
+        <button data-pin="4" class="pin-key py-3.5 rounded-2xl bg-white dark:bg-slateSurface border border-stone-200 dark:border-stone-800 text-lg font-semibold hover:bg-stone-50 dark:hover:bg-stone-800 transition">4</button>
+        <button data-pin="5" class="pin-key py-3.5 rounded-2xl bg-white dark:bg-slateSurface border border-stone-200 dark:border-stone-800 text-lg font-semibold hover:bg-stone-50 dark:hover:bg-stone-800 transition">5</button>
+        <button data-pin="6" class="pin-key py-3.5 rounded-2xl bg-white dark:bg-slateSurface border border-stone-200 dark:border-stone-800 text-lg font-semibold hover:bg-stone-50 dark:hover:bg-stone-800 transition">6</button>
+        <button data-pin="7" class="pin-key py-3.5 rounded-2xl bg-white dark:bg-slateSurface border border-stone-200 dark:border-stone-800 text-lg font-semibold hover:bg-stone-50 dark:hover:bg-stone-800 transition">7</button>
+        <button data-pin="8" class="pin-key py-3.5 rounded-2xl bg-white dark:bg-slateSurface border border-stone-200 dark:border-stone-800 text-lg font-semibold hover:bg-stone-50 dark:hover:bg-stone-800 transition">8</button>
+        <button data-pin="9" class="pin-key py-3.5 rounded-2xl bg-white dark:bg-slateSurface border border-stone-200 dark:border-stone-800 text-lg font-semibold hover:bg-stone-50 dark:hover:bg-stone-800 transition">9</button>
+        <button id="pin-cancel-btn" class="py-3.5 rounded-2xl text-xs font-medium text-stone-500 hover:bg-stone-100 dark:hover:bg-stone-800 transition" data-i18n="cancelBtn">Cancel</button>
+        <button data-pin="0" class="pin-key py-3.5 rounded-2xl bg-white dark:bg-slateSurface border border-stone-200 dark:border-stone-800 text-lg font-semibold hover:bg-stone-50 dark:hover:bg-stone-800 transition">0</button>
+        <button id="pin-backspace-btn" class="py-3.5 rounded-2xl flex items-center justify-center text-stone-500 hover:bg-stone-100 dark:hover:bg-stone-800 transition">
+          <i data-lucide="delete" class="w-5 h-5"></i>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================== CONFIRMATION MODAL ===================== -->
+  <div id="confirm-modal" class="hidden fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white dark:bg-slateSurface rounded-2xl max-w-sm w-full p-5 shadow-xl border border-stone-200 dark:border-stone-800 space-y-4">
+      <h3 id="confirm-title" class="font-semibold text-base">Are you sure?</h3>
+      <p id="confirm-message" class="text-sm text-stone-500 dark:text-stone-400"></p>
+      <div class="flex justify-end gap-2">
+        <button id="confirm-cancel" class="px-4 py-2 rounded-xl text-xs font-medium bg-stone-100 dark:bg-stone-800 hover:bg-stone-200 dark:hover:bg-stone-700 transition" data-i18n="cancelBtn">Cancel</button>
+        <button id="confirm-ok" class="px-4 py-2 rounded-xl text-xs font-medium bg-terracotta-500 text-white hover:bg-terracotta-600 transition" data-i18n="confirmBtn">Confirm</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================== TOAST CONTAINER ===================== -->
+  <div id="toast-container" class="fixed top-4 right-4 z-50 space-y-2 pointer-events-none"></div>
+
+  <!-- ===================== PRINT / PDF AREA ===================== -->
+  <div id="print-area" class="hidden"></div>
+
+  <!-- ===================== APPLICATION SCRIPT ===================== -->
+  <script>
+    /**
+     * ============================================================================
+     * 1. BILINGUAL I18N DICTIONARY (ENGLISH & HONG KONG CANTONESE)
+     * ============================================================================
+     */
+    const I18N = {
+      en: {
+        appName: 'Daily Journal',
+        appTagline: 'One page per day',
+        navToday: 'Today',
+        navTimeline: 'Timeline',
+        navCalendar: 'Calendar',
+        navSearch: 'Search',
+        navInsights: 'Insights',
+        navSettings: 'Settings',
+        toggleTheme: 'Toggle Theme',
+        lockJournal: 'Lock Journal',
+        jumpToday: 'Jump to Today',
+        saved: 'Saved',
+        saving: 'Saving...',
+        savedJustNow: 'Saved just now',
+        titlePlaceholder: 'Give today a title...',
+        bodyPlaceholder: 'Write about your day...',
+        photosLabel: 'Photos',
+        addPhotos: 'Add Photos',
+        noPhotosYet: 'No photos added for this day yet.',
+        howWasDay: 'How was your day?',
+        tagsLabel: 'Tags',
+        tagPlaceholder: 'Add tag...',
+        addBtn: 'Add',
+        quickAdd: 'Quick add:',
+        timelineSubtitle: 'Your memories in reverse chronological order',
+        onThisDay: 'On This Day',
+        noEntriesYet: "No journal entries yet. Start writing on Today's page!",
+        untitledEntry: 'Untitled Entry',
+        noTextWritten: 'No text written.',
+        calendarSubtitle: 'Tap any day to preview or open its page',
+        openPage: 'Open / Write Entry',
+        emptyDayPrompt: 'Empty day — start writing',
+        searchSubtitle: 'Find entries by keyword, date, mood, tag, or photos',
+        searchPlaceholder: 'Search titles, text, tags, or photo captions...',
+        fromDate: 'From Date',
+        toDate: 'To Date',
+        moodLabel: 'Mood',
+        tagLabel: 'Tag',
+        allMoods: 'All Moods',
+        allTags: 'All Tags',
+        starredOnly: 'Starred only',
+        hasPhotos: 'Has photos',
+        clearFilters: 'Clear Filters',
+        noMatchingEntries: 'No matching entries found.',
+        insightsSubtitle: 'Your writing habits, streaks, and mood trends',
+        statCurrentStreak: 'Current Streak',
+        statLongestStreak: 'Longest Streak',
+        statTotalEntries: 'Total Entries',
+        statTotalPhotos: 'Total Photos',
+        statAvgMood: 'Avg Mood',
+        chartMoodTrend: 'Mood Trend',
+        chartEntriesMonth: 'Entries per Month',
+        moodDistribution: 'Mood Distribution',
+        topTags: 'Top Tags',
+        noTagsUsed: 'No tags used yet.',
+        settingsSubtitle: 'Language, privacy, appearance, reminders, and offline backups',
+        languageTitle: 'Language',
+        languageDesc: 'Switch between English and Hong Kong Cantonese',
+        appearanceTitle: 'Appearance',
+        appearanceDesc: 'Switch between warm paper Light Mode and calm Dark Mode',
+        lightMode: 'Light Mode',
+        darkMode: 'Dark Mode',
+        appLockTitle: 'App Lock (PIN)',
+        appLockDesc: 'Protect your journal with a 4-digit PIN',
+        changePin: 'Change PIN',
+        lockNow: 'Lock Now',
+        autoLockDesc: 'Auto-lock when switching tabs or minimizing',
+        reminderTitle: 'Daily Reminder',
+        reminderDesc: 'Gentle nudge to write your daily page',
+        testNotification: 'Test Notification',
+        exportBackupTitle: 'Export & Backup',
+        exportBackupDesc: 'Your data stays offline on this device. Back up regularly.',
+        exportPdfRange: 'Export PDF (Date Range)',
+        exportPdfBtn: 'Export PDF',
+        backupJsonBtn: 'Backup JSON',
+        exportCsvBtn: 'Export CSV',
+        restoreJsonBtn: 'Restore JSON',
+        storageTitle: 'Storage & Data',
+        storageDesc: 'Stored locally in IndexedDB',
+        resetAllBtn: 'Clear All Data',
+        moveLeft: 'Move Left',
+        moveRight: 'Move Right',
+        deleteBtn: 'Delete',
+        captionPlaceholder: 'Add a caption...',
+        cancelBtn: 'Cancel',
+        confirmBtn: 'Confirm',
+        pinUnlockTitle: 'Unlock Journal',
+        pinUnlockSub: 'Enter your 4-digit PIN',
+        pinSetupTitle: 'Set 4-Digit PIN',
+        pinChangeTitle: 'Change PIN',
+        pinNewSub: 'Enter a new 4-digit PIN',
+        pinConfirmSub: 'Confirm your 4-digit PIN',
+        pinWrong: 'Wrong PIN, try again',
+        pinMismatch: 'PINs did not match. Start over.',
+        pinSaved: 'PIN saved successfully',
+        pinDisabled: 'PIN lock disabled',
+        weekdaysShort: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'],
+        defaultTagSuggestions: ['gratitude', 'work', 'coffee', 'walk', 'friends', 'reading'],
+        toastPhotoDeleted: 'Photo deleted',
+        toastPhotoErr: 'Could not process one of the images',
+        toastNoPdfEntries: 'No entries in selected date range',
+        toastJsonExported: 'Full JSON backup downloaded',
+        toastCsvExported: 'CSV exported',
+        toastInvalidJson: 'Failed to restore backup: invalid JSON file',
+        toastReminderBody: "Time to write today's page!",
+        confirmRestoreTitle: 'Restore Backup?',
+        confirmRestoreMsg: 'This will replace your current journal entries and photos with the backup file.',
+        confirmResetTitle: 'Clear All Data?',
+        confirmResetMsg: 'This permanently deletes all journal entries and photos on this device.',
+        toastAllCleared: 'All journal data cleared',
+        checklistDefault: 'Task item',
+        moods: { 1: 'Rough', 2: 'Low', 3: 'Okay', 4: 'Good', 5: 'Great' },
+      },
+      yue: {
+        appName: '每日日記',
+        appTagline: '每日一頁，記低生活',
+        navToday: '今日',
+        navTimeline: '時間線',
+        navCalendar: '日曆',
+        navSearch: '搜尋',
+        navInsights: '統計分析',
+        navSettings: '設定',
+        toggleTheme: '切換深淺色',
+        lockJournal: '鎖定日記',
+        jumpToday: '返去今日',
+        saved: '已自動儲存',
+        saving: '儲存緊...',
+        savedJustNow: '啱啱儲存咗',
+        titlePlaceholder: '幫今日改個標題...',
+        bodyPlaceholder: '記低今日發生咗咩事...',
+        photosLabel: '相片',
+        addPhotos: '加相片',
+        noPhotosYet: '今日仲未加相片。',
+        howWasDay: '今日心情點呀？',
+        tagsLabel: '標籤',
+        tagPlaceholder: '加標籤...',
+        addBtn: '加入',
+        quickAdd: '常用標籤：',
+        timelineSubtitle: '由近到遠重溫你嘅每日回憶',
+        onThisDay: '往年今日',
+        noEntriesYet: '仲未有日記喎，去「今日」開始寫第一篇啦！',
+        untitledEntry: '未命名日記',
+        noTextWritten: '未有文字內容。',
+        calendarSubtitle: '撳任何一日預覽或者打開嗰日嘅日記',
+        openPage: '打開 / 寫日記',
+        emptyDayPrompt: '呢日仲係空白 — 開始寫啦',
+        searchSubtitle: '用關鍵字、日期、心情、標籤或者相片搵返舊日記',
+        searchPlaceholder: '搜尋標題、內文、標籤或者相片說明...',
+        fromDate: '開始日期',
+        toDate: '結束日期',
+        moodLabel: '心情',
+        tagLabel: '標籤',
+        allMoods: '全部心情',
+        allTags: '全部標籤',
+        starredOnly: '只睇已收藏',
+        hasPhotos: '有相片',
+        clearFilters: '清除篩選',
+        noMatchingEntries: '搵唔到符合條件嘅日記。',
+        insightsSubtitle: '睇下你嘅寫日記習慣、連續日數同心情變化',
+        statCurrentStreak: '連續寫作',
+        statLongestStreak: '最長連續',
+        statTotalEntries: '總篇數',
+        statTotalPhotos: '總相片',
+        statAvgMood: '平均心情',
+        chartMoodTrend: '近期心情走勢',
+        chartEntriesMonth: '每月日記篇數',
+        moodDistribution: '心情分佈',
+        topTags: '常用標籤',
+        noTagsUsed: '仲未用過標籤。',
+        settingsSubtitle: '語言、私隱鎖、外觀主題、提醒同離線備份',
+        languageTitle: '語言設定',
+        languageDesc: '即時切換英文同香港廣東話介面',
+        appearanceTitle: '外觀主題',
+        appearanceDesc: '切換柔和紙張淺色模式同護眼深色模式',
+        lightMode: '淺色模式',
+        darkMode: '深色模式',
+        appLockTitle: '應用程式密碼鎖',
+        appLockDesc: '用 4 位數字密碼保護你嘅日記',
+        changePin: '更改密碼',
+        lockNow: '立即鎖定',
+        autoLockDesc: '切換分頁或者縮細視窗時自動鎖定',
+        reminderTitle: '每日提醒',
+        reminderDesc: '每日定時溫馨提示你寫日記',
+        testNotification: '測試通知',
+        exportBackupTitle: '匯出及備份',
+        exportBackupDesc: '所有資料都係離線儲存在呢部機，記得定期備份。',
+        exportPdfRange: '匯出 PDF（自選日期範圍）',
+        exportPdfBtn: '匯出 PDF',
+        backupJsonBtn: '備份 JSON',
+        exportCsvBtn: '匯出 CSV',
+        restoreJsonBtn: '還原備份',
+        storageTitle: '儲存空間及資料',
+        storageDesc: '本地儲存在 IndexedDB',
+        resetAllBtn: '清除所有資料',
+        moveLeft: '向左移',
+        moveRight: '向右移',
+        deleteBtn: '刪除',
+        captionPlaceholder: '幫張相加返句說明...',
+        cancelBtn: '取消',
+        confirmBtn: '確定',
+        pinUnlockTitle: '解鎖日記',
+        pinUnlockSub: '請輸入 4 位數字密碼',
+        pinSetupTitle: '設定 4 位數字密碼',
+        pinChangeTitle: '更改密碼',
+        pinNewSub: '請輸入新嘅 4 位數字密碼',
+        pinConfirmSub: '請再輸入一次確認密碼',
+        pinWrong: '密碼唔啱，請再試過',
+        pinMismatch: '兩次輸入嘅密碼唔同，請重新設定。',
+        pinSaved: '密碼已儲存',
+        pinDisabled: '已關閉密碼鎖',
+        weekdaysShort: ['日', '一', '二', '三', '四', '五', '六'],
+        defaultTagSuggestions: ['感恩', '返工', '飲啡', '散步', '朋友', '睇書'],
+        toastPhotoDeleted: '已刪除相片',
+        toastPhotoErr: '有張相片處理唔到',
+        toastNoPdfEntries: '揀選嘅日期範圍入面冇日記',
+        toastJsonExported: '已下載完整 JSON 備份',
+        toastCsvExported: '已匯出 CSV 檔案',
+        toastInvalidJson: '還原失敗：JSON 檔案格式唔正確',
+        toastReminderBody: '係時候寫今日嘅日記啦！',
+        confirmRestoreTitle: '確定要還原備份？',
+        confirmRestoreMsg: '呢個動作會用備份檔案覆蓋你而家所有日記同相片。',
+        confirmResetTitle: '清除所有資料？',
+        confirmResetMsg: '呢個動作會永久刪除呢部機上面所有日記同相片，唔可以復原。',
+        toastAllCleared: '已清除所有日記資料',
+        checklistDefault: '待辦事項',
+        moods: { 1: '麻麻哋', 2: '有啲低落', 3: '一般般', 4: '幾好喎', 5: '超開心' },
+      },
+    };
+
+    const MOOD_META = [
+      { level: 1, emoji: '😣', color: '#ef4444', bg: 'bg-red-500/15 text-red-600 dark:text-red-400 border-red-500/40' },
+      { level: 2, emoji: '😔', color: '#f97316', bg: 'bg-orange-500/15 text-orange-600 dark:text-orange-400 border-orange-500/40' },
+      { level: 3, emoji: '😐', color: '#eab308', bg: 'bg-amber-500/15 text-amber-600 dark:text-amber-400 border-amber-500/40' },
+      { level: 4, emoji: '🙂', color: '#22c55e', bg: 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border-emerald-500/40' },
+      { level: 5, emoji: '😄', color: '#4f46e5', bg: 'bg-indigo-500/15 text-indigo-600 dark:text-indigo-400 border-indigo-500/40' },
+    ];
+
+    /**
+     * ============================================================================
+     * 2. UTILITIES & LOCALIZATION HELPERS
+     * ============================================================================
+     */
+    function t(key) {
+      return (I18N[state.lang] && I18N[state.lang][key]) || I18N.en[key] || key;
+    }
+
+    function getMoodLabel(level) {
+      return (I18N[state.lang]?.moods?.[level]) || I18N.en.moods[level] || '';
+    }
+
+    function getLocalizedEntry(entry) {
+      return entry;
+    }
+
+    function getLocalizedPhotoCaption(photo) {
+      return photo.caption || '';
+    }
+
+    function getLocalDateString(date = new Date()) {
+      const y = date.getFullYear();
+      const m = String(date.getMonth() + 1).padStart(2, '0');
+      const d = String(date.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+
+    function parseLocalDate(dateStr) {
+      const [y, m, d] = dateStr.split('-').map(Number);
+      return new Date(y, m - 1, d);
+    }
+
+    function addDays(dateStr, delta) {
+      const dt = parseLocalDate(dateStr);
+      dt.setDate(dt.getDate() + delta);
+      return getLocalDateString(dt);
+    }
+
+    function formatDisplayDate(dateStr) {
+      const dt = parseLocalDate(dateStr);
+      const y = dt.getFullYear();
+      const m = dt.getMonth() + 1;
+      const d = dt.getDate();
+
+      if (state.lang === 'yue') {
+        const wk = ['星期日', '星期一', '星期二', '星期三', '星期四', '星期五', '星期六'][dt.getDay()];
+        return {
+          weekday: wk,
+          shortDate: `${y}年${m}月${d}日`,
+          fullDate: `${y}年${m}月${d}日 ${wk}`,
+          monthYear: `${y}年${m}月`,
+          dayNum: d,
+          shortMonth: `${m}月`,
+        };
+      }
+      return {
+        weekday: dt.toLocaleDateString('en-US', { weekday: 'long' }),
+        shortDate: dt.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }),
+        fullDate: dt.toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric', year: 'numeric' }),
+        monthYear: dt.toLocaleDateString('en-US', { month: 'long', year: 'numeric' }),
+        dayNum: d,
+        shortMonth: dt.toLocaleDateString('en-US', { month: 'short' }),
+      };
+    }
+
+    function stripHtml(html) {
+      const div = document.createElement('div');
+      div.innerHTML = html || '';
+      return (div.textContent || div.innerText || '').trim();
+    }
+
+    /**
+     * Smart Word & CJK Character Counter
+     * Counts each CJK ideograph as 1 unit + each Latin/numeric word as 1 unit.
+     */
+    function countWordsAndChars(text) {
+      const clean = text.trim();
+      if (!clean) return 0;
+      const cjkMatches = clean.match(/[\u4e00-\u9fff\u3400-\u4dbf]/g) || [];
+      const nonCjk = clean.replace(/[\u4e00-\u9fff\u3400-\u4dbf]/g, ' ').trim();
+      const latinWords = nonCjk ? nonCjk.split(/\s+/).filter(Boolean).length : 0;
+      return cjkMatches.length + latinWords;
+    }
+
+    function isEntryNonEmpty(entry, photoCount = 0) {
+      if (!entry) return false;
+      const loc = getLocalizedEntry(entry);
+      return Boolean(
+        (loc.title && loc.title.trim()) ||
+        stripHtml(loc.body).length > 0 ||
+        loc.mood !== null ||
+        (loc.tags && loc.tags.length > 0) ||
+        photoCount > 0
+      );
+    }
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toast-container');
+      const el = document.createElement('div');
+      const bg = type === 'error'
+        ? 'bg-red-600 text-white'
+        : type === 'success'
+        ? 'bg-emerald-600 text-white'
+        : 'bg-stone-900 dark:bg-stone-100 text-white dark:text-stone-900';
+      el.className = `pointer-events-auto px-4 py-2.5 rounded-xl text-xs font-medium shadow-lg transition-all duration-300 translate-y-0 opacity-100 ${bg}`;
+      el.textContent = message;
+      container.appendChild(el);
+      setTimeout(() => {
+        el.classList.add('opacity-0', '-translate-y-2');
+        setTimeout(() => el.remove(), 300);
+      }, 3000);
+    }
+
+    function showConfirm(title, message) {
+      return new Promise((resolve) => {
+        const modal = document.getElementById('confirm-modal');
+        document.getElementById('confirm-title').textContent = title;
+        document.getElementById('confirm-message').textContent = message;
+        modal.classList.remove('hidden');
+
+        const cleanup = (result) => {
+          modal.classList.add('hidden');
+          document.getElementById('confirm-ok').onclick = null;
+          document.getElementById('confirm-cancel').onclick = null;
+          resolve(result);
+        };
+        document.getElementById('confirm-ok').onclick = () => cleanup(true);
+        document.getElementById('confirm-cancel').onclick = () => cleanup(false);
+      });
+    }
+
+    /**
+     * ============================================================================
+     * 3. INDEXEDDB OFFLINE STORAGE LAYER
+     * ============================================================================
+     */
+    const JournalDB = {
+      db: null,
+      DB_NAME: 'DailyJournalDB_v2',
+      DB_VERSION: 1,
+
+      async init() {
+        return new Promise((resolve, reject) => {
+          const req = indexedDB.open(this.DB_NAME, this.DB_VERSION);
+          req.onupgradeneeded = (e) => {
+            const db = e.target.result;
+            if (!db.objectStoreNames.contains('entries')) {
+              db.createObjectStore('entries', { keyPath: 'date' });
+            }
+            if (!db.objectStoreNames.contains('photos')) {
+              const store = db.createObjectStore('photos', { keyPath: 'id' });
+              store.createIndex('entryDate', 'entryDate', { unique: false });
+            }
+            if (!db.objectStoreNames.contains('settings')) {
+              db.createObjectStore('settings', { keyPath: 'key' });
+            }
+          };
+          req.onsuccess = (e) => {
+            this.db = e.target.result;
+            resolve(this.db);
+          };
+          req.onerror = (e) => reject(e.target.error);
+        });
+      },
+
+      tx(storeName, mode = 'readonly') {
+        return this.db.transaction(storeName, mode).objectStore(storeName);
+      },
+
+      reqToPromise(req) {
+        return new Promise((resolve, reject) => {
+          req.onsuccess = () => resolve(req.result);
+          req.onerror = () => reject(req.error);
+        });
+      },
+
+      async getEntryByDate(dateStr) {
+        return this.reqToPromise(this.tx('entries', 'readonly').get(dateStr));
+      },
+
+      async getOrCreateEntry(dateStr) {
+        let entry = await this.getEntryByDate(dateStr);
+        if (!entry) {
+          const now = new Date().toISOString();
+          entry = {
+            date: dateStr,
+            title: '',
+            body: '',
+            mood: null,
+            tags: [],
+            starred: false,
+            createdAt: now,
+            updatedAt: now,
+            isSample: false,
+          };
+          await this.saveEntry(entry);
+        }
+        return entry;
+      },
+
+      async saveEntry(entry) {
+        entry.updatedAt = new Date().toISOString();
+        return this.reqToPromise(this.tx('entries', 'readwrite').put(entry));
+      },
+
+      async deleteEntry(dateStr) {
+        return this.reqToPromise(this.tx('entries', 'readwrite').delete(dateStr));
+      },
+
+      async getAllEntries() {
+        const entries = await this.reqToPromise(this.tx('entries', 'readonly').getAll());
+        return entries.sort((a, b) => b.date.localeCompare(a.date));
+      },
+
+      async getPhotosForEntry(dateStr) {
+        const idx = this.tx('photos', 'readonly').index('entryDate');
+        const photos = await this.reqToPromise(idx.getAll(dateStr));
+        return photos.sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0));
+      },
+
+      async getAllPhotos() {
+        return this.reqToPromise(this.tx('photos', 'readonly').getAll());
+      },
+
+      async savePhoto(photo) {
+        return this.reqToPromise(this.tx('photos', 'readwrite').put(photo));
+      },
+
+      async deletePhoto(id) {
+        return this.reqToPromise(this.tx('photos', 'readwrite').delete(id));
+      },
+
+      async getSettings() {
+        const saved = await this.reqToPromise(this.tx('settings', 'readonly').get('app_settings'));
+        const localLang = localStorage.getItem('dj_lang');
+        return Object.assign({
+          lang: localLang === 'yue' ? 'yue' : 'en',
+          pinEnabled: false,
+          pinCode: '',
+          autoLockOnHide: true,
+          reminderEnabled: false,
+          reminderTime: '20:00',
+          theme: window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light',
+        }, saved?.value || {});
+      },
+
+      async saveSettings(settingsObj) {
+        localStorage.setItem('dj_lang', settingsObj.lang);
+        return this.reqToPromise(this.tx('settings', 'readwrite').put({ key: 'app_settings', value: settingsObj }));
+      },
+
+      async clearAllData() {
+        await this.reqToPromise(this.tx('entries', 'readwrite').clear());
+        await this.reqToPromise(this.tx('photos', 'readwrite').clear());
+      },
+
+      async estimateStorageMB() {
+        const [entries, photos] = await Promise.all([this.getAllEntries(), this.getAllPhotos()]);
+        const bytes = new Blob([JSON.stringify(entries), JSON.stringify(photos)]).size;
+        return (bytes / (1024 * 1024)).toFixed(2);
+      },
+    };
+
+    /**
+     * ============================================================================
+     * 4. CLEAN SLATE CLEANUP & MOBILE PWA ICON/MANIFEST GENERATOR
+     * ============================================================================
+     */
+    async function cleanupLegacySampleData() {
+      const [entries, photos] = await Promise.all([
+        JournalDB.getAllEntries(),
+        JournalDB.getAllPhotos(),
+      ]);
+      const sampleDates = new Set(entries.filter((e) => e.isSample).map((e) => e.date));
+      if (sampleDates.size === 0) return;
+
+      for (const dateStr of sampleDates) {
+        await JournalDB.deleteEntry(dateStr);
+      }
+      for (const photo of photos) {
+        if (sampleDates.has(photo.entryDate) || photo.isSamplePhoto) {
+          await JournalDB.deletePhoto(photo.id);
+        }
+      }
+    }
+
+    function setupMobileAppIconsAndManifest() {
+      try {
+        const size = 180;
+        const canvas = document.createElement('canvas');
+        canvas.width = size;
+        canvas.height = size;
+        const ctx = canvas.getContext('2d');
+
+        // Warm terracotta background
+        ctx.fillStyle = '#C86D51';
+        ctx.fillRect(0, 0, size, size);
+
+        // Subtle warm highlight gradient
+        const grad = ctx.createLinearGradient(0, 0, size, size);
+        grad.addColorStop(0, 'rgba(255,255,255,0.16)');
+        grad.addColorStop(1, 'rgba(0,0,0,0.12)');
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, size, size);
+
+        // Minimalist open journal book icon in crisp white
+        ctx.strokeStyle = '#FAF9F6';
+        ctx.lineWidth = 10;
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+
+        // Left page
+        ctx.beginPath();
+        ctx.moveTo(90, 56);
+        ctx.quadraticCurveTo(64, 48, 40, 56);
+        ctx.lineTo(40, 126);
+        ctx.quadraticCurveTo(64, 118, 90, 126);
+        ctx.stroke();
+
+        // Right page
+        ctx.beginPath();
+        ctx.moveTo(90, 56);
+        ctx.quadraticCurveTo(116, 48, 140, 56);
+        ctx.lineTo(140, 126);
+        ctx.quadraticCurveTo(116, 118, 90, 126);
+        ctx.stroke();
+
+        // Center spine
+        ctx.beginPath();
+        ctx.moveTo(90, 56);
+        ctx.lineTo(90, 126);
+        ctx.stroke();
+
+        const iconDataUrl = canvas.toDataURL('image/png');
+        document.getElementById('apple-touch-icon-link').href = iconDataUrl;
+        document.getElementById('favicon-link').href = iconDataUrl;
+
+        // Inline standalone Web App Manifest
+        const manifest = {
+          name: 'Daily Journal — 每日日記',
+          short_name: 'Journal',
+          start_url: '.',
+          display: 'standalone',
+          background_color: '#FAF9F6',
+          theme_color: '#C86D51',
+          icons: [
+            { src: iconDataUrl, sizes: '180x180', type: 'image/png', purpose: 'any maskable' },
+          ],
+        };
+        const blob = new Blob([JSON.stringify(manifest)], { type: 'application/manifest+json' });
+        document.getElementById('manifest-link').href = URL.createObjectURL(blob);
+      } catch (err) {
+        console.warn('Could not generate mobile app icon:', err);
+      }
+    }
+
+    /**
+     * ============================================================================
+     * 5. APPLICATION STATE & LANGUAGE SWITCHING
+     * ============================================================================
+     */
+    const state = {
+      lang: localStorage.getItem('dj_lang') === 'yue' ? 'yue' : 'en',
+      activeScreen: 'today',
+      selectedDate: getLocalDateString(),
+      currentEntry: null,
+      currentPhotos: [],
+      settings: null,
+      calendarViewDate: new Date(),
+      calendarSelectedDate: getLocalDateString(),
+      autosaveTimer: null,
+      lightboxPhotoId: null,
+      charts: { mood: null, monthly: null },
+      pinMode: null,
+      pinBuffer: '',
+      pinFirstEntry: '',
+      isLocked: false,
+    };
+
+    /**
+     * Instantly applies the active language across all static & dynamic UI
+     * without losing any unsaved draft text in the editor.
+     */
+    async function applyLanguage(newLang, persist = true) {
+      state.lang = newLang;
+      document.documentElement.lang = newLang === 'yue' ? 'zh-HK' : 'en';
+
+      if (persist && state.settings) {
+        state.settings.lang = newLang;
+        await JournalDB.saveSettings(state.settings);
+      }
+
+      // 1. Update all data-i18n elements
+      document.querySelectorAll('[data-i18n]').forEach((el) => {
+        const key = el.dataset.i18n;
+        if (I18N[newLang][key]) el.textContent = I18N[newLang][key];
+      });
+
+      // 2. Update placeholders
+      document.getElementById('editor-title').placeholder = t('titlePlaceholder');
+      document.getElementById('editor-body').setAttribute('data-placeholder', t('bodyPlaceholder'));
+      document.getElementById('tag-input').placeholder = t('tagPlaceholder');
+      document.getElementById('search-query').placeholder = t('searchPlaceholder');
+      document.getElementById('lightbox-caption').placeholder = t('captionPlaceholder');
+
+      // 3. Highlight active pill buttons
+      document.querySelectorAll('.lang-opt').forEach((btn) => {
+        const active = btn.dataset.setLang === newLang;
+        btn.classList.toggle('bg-terracotta-500', active);
+        btn.classList.toggle('text-white', active);
+        btn.classList.toggle('shadow-xs', active);
+        btn.classList.toggle('text-stone-600', !active);
+        btn.classList.toggle('dark:text-stone-300', !active);
+      });
+
+      // 4. Update Theme label
+      const isDark = document.documentElement.classList.contains('dark');
+      document.getElementById('settings-theme-label').textContent = isDark ? t('darkMode') : t('lightMode');
+
+      // 5. Update Search Mood Dropdown
+      const moodSel = document.getElementById('search-mood');
+      const prevMood = moodSel.value;
+      moodSel.innerHTML = `<option value="">${t('allMoods')}</option>` +
+        [5, 4, 3, 2, 1].map((lvl) => `<option value="${lvl}">${lvl} — ${getMoodLabel(lvl)}</option>`).join('');
+      moodSel.value = prevMood;
+
+      // 6. Refresh active screen smoothly (preserving unsaved draft in Today!)
+      if (state.activeScreen === 'today' && state.currentEntry) {
+        const fmt = formatDisplayDate(state.selectedDate);
+        document.getElementById('editor-weekday').textContent = fmt.weekday;
+        document.getElementById('editor-date-display').textContent = fmt.shortDate;
+        document.getElementById('autosave-status').textContent = t('saved');
+
+        // If viewing an unedited sample entry, switch its displayed content too
+        if (state.currentEntry.isSample && !state.autosaveTimer) {
+          const loc = getLocalizedEntry(state.currentEntry);
+          document.getElementById('editor-title').value = loc.title;
+          document.getElementById('editor-body').innerHTML = loc.body;
+        }
+        updateWordCount();
+        renderMoodPicker();
+        await renderEditorTags();
+        renderPhotoStrip();
+      } else if (state.activeScreen === 'timeline') {
+        await renderTimeline();
+      } else if (state.activeScreen === 'calendar') {
+        await renderCalendar();
+      } else if (state.activeScreen === 'search') {
+        await renderSearch();
+      } else if (state.activeScreen === 'insights') {
+        await renderInsights();
+      } else if (state.activeScreen === 'settings') {
+        await renderSettings();
+      }
+    }
+
+    function applyTheme(theme) {
+      const isDark = theme === 'dark';
+      document.documentElement.classList.toggle('dark', isDark);
+      document.getElementById('settings-theme-label').textContent = isDark ? t('darkMode') : t('lightMode');
+      const themeMeta = document.getElementById('meta-theme-color');
+      if (themeMeta) themeMeta.setAttribute('content', isDark ? '#121417' : '#FAF9F6');
+      if (state.activeScreen === 'insights') renderInsights();
+    }
+
+    async function switchScreen(screenName) {
+      state.activeScreen = screenName;
+      document.querySelectorAll('.screen-section').forEach((sec) => {
+        sec.classList.toggle('hidden', sec.id !== `screen-${screenName}`);
+      });
+
+      document.querySelectorAll('.nav-btn').forEach((btn) => {
+        const active = btn.dataset.nav === screenName;
+        btn.classList.toggle('bg-terracotta-50', active);
+        btn.classList.toggle('dark:bg-terracotta-500/15', active);
+        btn.classList.toggle('text-terracotta-600', active);
+        btn.classList.toggle('dark:text-terracotta-400', active);
+        btn.classList.toggle('text-stone-600', !active);
+        btn.classList.toggle('dark:text-stone-300', !active);
+      });
+
+      document.querySelectorAll('.nav-btn-mobile').forEach((btn) => {
+        const active = btn.dataset.nav === screenName;
+        btn.classList.toggle('text-terracotta-600', active);
+        btn.classList.toggle('dark:text-terracotta-400', active);
+        btn.classList.toggle('text-stone-500', !active);
+        btn.classList.toggle('dark:text-stone-400', !active);
+      });
+
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+
+      if (screenName === 'today') await loadEditorForDate(state.selectedDate);
+      if (screenName === 'timeline') await renderTimeline();
+      if (screenName === 'calendar') await renderCalendar();
+      if (screenName === 'search') await renderSearch();
+      if (screenName === 'insights') await renderInsights();
+      if (screenName === 'settings') await renderSettings();
+    }
+
+    async function openDateInEditor(dateStr) {
+      state.selectedDate = dateStr;
+      await switchScreen('today');
+    }
+
+    /**
+     * ============================================================================
+     * 6. SCREEN 1: TODAY (PAGE EDITOR)
+     * ============================================================================
+     */
+    async function loadEditorForDate(dateStr) {
+      state.selectedDate = dateStr;
+      const entry = await JournalDB.getOrCreateEntry(dateStr);
+      const photos = await JournalDB.getPhotosForEntry(dateStr);
+      state.currentEntry = entry;
+      state.currentPhotos = photos;
+
+      const loc = getLocalizedEntry(entry);
+      const todayStr = getLocalDateString();
+      const fmt = formatDisplayDate(dateStr);
+      document.getElementById('editor-weekday').textContent = fmt.weekday;
+      document.getElementById('editor-date-display').textContent = fmt.shortDate;
+      document.getElementById('jump-today-btn').classList.toggle('hidden', dateStr === todayStr);
+
+      document.getElementById('editor-title').value = loc.title || '';
+      document.getElementById('editor-body').innerHTML = loc.body || '';
+      updateWordCount();
+      updateStarButton();
+      renderMoodPicker();
+      await renderEditorTags();
+      renderPhotoStrip();
+      document.getElementById('autosave-status').textContent = t('saved');
+    }
+
+    function updateWordCount() {
+      const text = stripHtml(document.getElementById('editor-body').innerHTML);
+      const count = countWordsAndChars(text);
+      document.getElementById('word-count').textContent = state.lang === 'yue'
+        ? `${count} 字`
+        : `${count} ${count === 1 ? 'word' : 'words'}`;
+    }
+
+    function updateStarButton() {
+      const btn = document.getElementById('star-entry-btn');
+      const starred = state.currentEntry?.starred;
+      btn.innerHTML = `<i data-lucide="star" class="w-4 h-4 ${starred ? 'fill-amber-400 text-amber-400' : 'text-stone-400'}"></i>`;
+      lucide.createIcons({ nodes: [btn] });
+    }
+
+    function scheduleAutosave() {
+      document.getElementById('autosave-status').textContent = t('saving');
+      clearTimeout(state.autosaveTimer);
+      state.autosaveTimer = setTimeout(async () => {
+        if (!state.currentEntry) return;
+        state.currentEntry.title = document.getElementById('editor-title').value;
+        state.currentEntry.body = document.getElementById('editor-body').innerHTML;
+        state.currentEntry.isSample = false; // User edited this entry
+        await JournalDB.saveEntry(state.currentEntry);
+        state.autosaveTimer = null;
+        document.getElementById('autosave-status').textContent = t('savedJustNow');
+      }, 450);
+    }
+
+    function renderMoodPicker() {
+      const container = document.getElementById('mood-picker');
+      const activeMood = state.currentEntry?.mood;
+      container.innerHTML = MOOD_META.map((m) => {
+        const selected = activeMood === m.level;
+        return `
+          <button
+            data-mood="${m.level}"
+            class="mood-opt flex flex-col items-center justify-center py-2.5 px-1 rounded-xl border transition ${
+              selected
+                ? m.bg + ' ring-2 ring-offset-1 ring-terracotta-500/40 dark:ring-offset-slateSurface'
+                : 'border-stone-200 dark:border-stone-800 hover:bg-stone-50 dark:hover:bg-stone-800/60'
+            }"
+          >
+            <span class="text-xl mb-1">${m.emoji}</span>
+            <span class="text-[11px] font-medium truncate max-w-full">${getMoodLabel(m.level)}</span>
+          </button>
+        `;
+      }).join('');
+
+      container.querySelectorAll('.mood-opt').forEach((btn) => {
+        btn.onclick = async () => {
+          const lvl = Number(btn.dataset.mood);
+          state.currentEntry.mood = state.currentEntry.mood === lvl ? null : lvl;
+          await JournalDB.saveEntry(state.currentEntry);
+          renderMoodPicker();
+          document.getElementById('autosave-status').textContent = t('savedJustNow');
+        };
+      });
+    }
+
+    async function renderEditorTags() {
+      const loc = getLocalizedEntry(state.currentEntry);
+      const tags = loc?.tags || [];
+      const listEl = document.getElementById('editor-tags-list');
+      listEl.innerHTML = tags.map((tag) => `
+        <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium bg-terracotta-50 dark:bg-terracotta-500/15 text-terracotta-700 dark:text-terracotta-300">
+          #${escapeHtml(tag)}
+          <button data-remove-tag="${escapeHtml(tag)}" class="hover:text-red-500 ml-0.5">&times;</button>
+        </span>
+      `).join('');
+
+      listEl.querySelectorAll('[data-remove-tag]').forEach((btn) => {
+        btn.onclick = async () => {
+          const tagToRemove = btn.dataset.removeTag;
+          state.currentEntry.tags = tags.filter((x) => x !== tagToRemove);
+          state.currentEntry.isSample = false;
+          await JournalDB.saveEntry(state.currentEntry);
+          renderEditorTags();
+        };
+      });
+
+      const allEntries = await JournalDB.getAllEntries();
+      const tagSet = new Set(t('defaultTagSuggestions'));
+      allEntries.forEach((e) => (getLocalizedEntry(e).tags || []).forEach((tg) => tagSet.add(tg)));
+      const suggestions = [...tagSet].filter((tg) => !tags.includes(tg)).slice(0, 6);
+
+      const sugEl = document.getElementById('tag-suggestions');
+      sugEl.innerHTML = suggestions.length
+        ? `<span class="text-[11px] text-stone-400 mr-1 self-center">${t('quickAdd')}</span>` +
+          suggestions.map((tg) => `
+            <button data-add-sug="${escapeHtml(tg)}" class="px-2 py-0.5 rounded-full text-[11px] bg-stone-100 dark:bg-stone-800 text-stone-600 dark:text-stone-300 hover:bg-stone-200 dark:hover:bg-stone-700 transition">
+              +${escapeHtml(tg)}
+            </button>
+          `).join('')
+        : '';
+
+      sugEl.querySelectorAll('[data-add-sug]').forEach((btn) => {
+        btn.onclick = () => addTagToCurrentEntry(btn.dataset.addSug);
+      });
+    }
+
+    async function addTagToCurrentEntry(rawTag) {
+      const clean = rawTag.trim().replace(/^#/, '');
+      if (!clean) return;
+      const loc = getLocalizedEntry(state.currentEntry);
+      const nextTags = [...(loc.tags || [])];
+      if (!nextTags.includes(clean)) {
+        nextTags.push(clean);
+        state.currentEntry.tags = nextTags;
+        state.currentEntry.isSample = false;
+        await JournalDB.saveEntry(state.currentEntry);
+        renderEditorTags();
+        document.getElementById('autosave-status').textContent = t('savedJustNow');
+      }
+    }
+
+    function compressImageFile(file, maxDim = 1600, quality = 0.82) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          const img = new Image();
+          img.onload = () => {
+            let { width, height } = img;
+            if (width > maxDim || height > maxDim) {
+              if (width > height) {
+                height = Math.round((height * maxDim) / width);
+                width = maxDim;
+              } else {
+                width = Math.round((width * maxDim) / height);
+                height = maxDim;
+              }
+            }
+            const canvas = document.createElement('canvas');
+            canvas.width = width;
+            canvas.height = height;
+            canvas.getContext('2d').drawImage(img, 0, 0, width, height);
+            resolve(canvas.toDataURL('image/jpeg', quality));
+          };
+          img.onerror = reject;
+          img.src = e.target.result;
+        };
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+    }
+
+    function renderPhotoStrip() {
+      const strip = document.getElementById('editor-photo-strip');
+      document.getElementById('editor-photo-count').textContent = state.currentPhotos.length;
+
+      if (state.currentPhotos.length === 0) {
+        strip.innerHTML = `<p class="text-xs text-stone-400 italic">${t('noPhotosYet')}</p>`;
+        return;
+      }
+
+      strip.innerHTML = state.currentPhotos.map((p) => {
+        const cap = getLocalizedPhotoCaption(p, state.currentEntry);
+        return `
+          <button data-photo-id="${p.id}" class="photo-thumb relative group shrink-0 w-24 h-24 sm:w-28 sm:h-28 rounded-xl overflow-hidden border border-stone-200 dark:border-stone-700 shadow-xs focus:outline-none">
+            <img src="${p.dataUrl}" alt="${escapeHtml(cap)}" class="w-full h-full object-cover group-hover:scale-105 transition duration-200" />
+            ${cap ? `<div class="absolute bottom-0 inset-x-0 bg-black/55 text-white text-[10px] px-1.5 py-0.5 truncate">${escapeHtml(cap)}</div>` : ''}
+          </button>
+        `;
+      }).join('');
+
+      strip.querySelectorAll('.photo-thumb').forEach((btn) => {
+        btn.onclick = () => openLightbox(btn.dataset.photoId);
+      });
+    }
+
+    function openLightbox(photoId) {
+      const photo = state.currentPhotos.find((p) => p.id === photoId);
+      if (!photo) return;
+      state.lightboxPhotoId = photoId;
+      document.getElementById('lightbox-img').src = photo.dataUrl;
+      document.getElementById('lightbox-caption').value = getLocalizedPhotoCaption(photo, state.currentEntry);
+      document.getElementById('lightbox-modal').classList.remove('hidden');
+    }
+
+    /**
+     * ============================================================================
+     * 7. SCREEN 2: TIMELINE
+     * ============================================================================
+     */
+    async function renderTimeline() {
+      const [entries, allPhotos] = await Promise.all([
+        JournalDB.getAllEntries(),
+        JournalDB.getAllPhotos(),
+      ]);
+
+      const photoMap = {};
+      allPhotos.forEach((p) => {
+        if (!photoMap[p.entryDate]) photoMap[p.entryDate] = [];
+        photoMap[p.entryDate].push(p);
+      });
+      Object.values(photoMap).forEach((arr) => arr.sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0)));
+
+      const nonEmpty = entries.filter((e) => isEntryNonEmpty(e, (photoMap[e.date] || []).length));
+
+      const todayStr = getLocalDateString();
+      const todayMD = todayStr.slice(5);
+      const todayYear = todayStr.slice(0, 4);
+      const onThisDay = nonEmpty.filter((e) => e.date.slice(5) === todayMD && e.date.slice(0, 4) !== todayYear);
+
+      const otdContainer = document.getElementById('on-this-day-container');
+      if (onThisDay.length > 0) {
+        otdContainer.classList.remove('hidden');
+        otdContainer.innerHTML = `
+          <div class="bg-gradient-to-br from-terracotta-50 to-amber-50/70 dark:from-terracotta-500/15 dark:to-slateSurface rounded-2xl border border-terracotta-200/70 dark:border-terracotta-500/30 p-5 space-y-3">
+            <div class="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-terracotta-600 dark:text-terracotta-400">
+              <i data-lucide="sparkles" class="w-4 h-4"></i> ${t('onThisDay')}
+            </div>
+            <div class="space-y-3">
+              ${onThisDay.map((e) => buildEntryCardHtml(e, photoMap[e.date] || [], true)).join('')}
+            </div>
+          </div>
+        `;
+      } else {
+        otdContainer.classList.add('hidden');
+      }
+
+      const feed = document.getElementById('timeline-feed');
+      if (nonEmpty.length === 0) {
+        feed.innerHTML = `<div class="text-center py-12 text-sm text-stone-400">${t('noEntriesYet')}</div>`;
+        return;
+      }
+
+      const groups = {};
+      nonEmpty.forEach((e) => {
+        const key = formatDisplayDate(e.date).monthYear;
+        if (!groups[key]) groups[key] = [];
+        groups[key].push(e);
+      });
+
+      feed.innerHTML = Object.entries(groups).map(([monthYear, list]) => `
+        <div class="space-y-3">
+          <h3 class="text-xs font-semibold uppercase tracking-wider text-stone-400 px-1">${monthYear}</h3>
+          <div class="space-y-3">
+            ${list.map((e) => buildEntryCardHtml(e, photoMap[e.date] || [])).join('')}
+          </div>
+        </div>
+      `).join('');
+
+      document.querySelectorAll('#screen-timeline [data-open-date]').forEach((el) => {
+        el.onclick = () => openDateInEditor(el.dataset.openDate);
+      });
+      lucide.createIcons();
+    }
+
+    function buildEntryCardHtml(entry, photos = [], compact = false) {
+      const loc = getLocalizedEntry(entry);
+      const fmt = formatDisplayDate(entry.date);
+      const snippet = stripHtml(loc.body);
+      const moodObj = MOOD_META.find((m) => m.level === loc.mood);
+      const firstPhoto = photos[0];
+
+      return `
+        <div data-open-date="${entry.date}" class="cursor-pointer group bg-white dark:bg-slateSurface rounded-2xl border border-stone-200/80 dark:border-stone-800 p-4 hover:border-terracotta-400 dark:hover:border-terracotta-500/60 transition shadow-xs flex gap-4 items-start">
+          <div class="shrink-0 w-12 text-center py-1.5 rounded-xl bg-stone-50 dark:bg-obsidian border border-stone-200/60 dark:border-stone-800">
+            <div class="text-[10px] font-semibold uppercase text-terracotta-600 dark:text-terracotta-400">${fmt.shortMonth}</div>
+            <div class="text-lg font-bold leading-tight">${fmt.dayNum}</div>
+            ${compact ? `<div class="text-[9px] text-stone-400">${entry.date.slice(0, 4)}</div>` : ''}
+          </div>
+
+          <div class="flex-1 min-w-0">
+            <div class="flex items-center gap-2">
+              <h4 class="font-serif font-semibold text-base truncate group-hover:text-terracotta-600 dark:group-hover:text-terracotta-400 transition">
+                ${escapeHtml(loc.title || t('untitledEntry'))}
+              </h4>
+              ${loc.starred ? `<i data-lucide="star" class="w-3.5 h-3.5 fill-amber-400 text-amber-400 shrink-0"></i>` : ''}
+              ${moodObj ? `<span class="text-sm shrink-0" title="${getMoodLabel(moodObj.level)}">${moodObj.emoji}</span>` : ''}
+            </div>
+            <p class="text-xs text-stone-500 dark:text-stone-400 line-clamp-2 mt-1 leading-relaxed">
+              ${escapeHtml(snippet || t('noTextWritten'))}
+            </p>
+            ${(loc.tags && loc.tags.length) ? `
+              <div class="flex flex-wrap gap-1 mt-2">
+                ${loc.tags.slice(0, 4).map((tg) => `<span class="px-2 py-0.5 rounded-full text-[10px] bg-stone-100 dark:bg-stone-800 text-stone-600 dark:text-stone-300">#${escapeHtml(tg)}</span>`).join('')}
+              </div>
+            ` : ''}
+          </div>
+
+          ${firstPhoto ? `
+            <div class="relative shrink-0 w-16 h-16 sm:w-20 sm:h-20 rounded-xl overflow-hidden border border-stone-200 dark:border-stone-700">
+              <img src="${firstPhoto.dataUrl}" alt="" class="w-full h-full object-cover" />
+              ${photos.length > 1 ? `<span class="absolute bottom-1 right-1 px-1.5 py-0.5 rounded-md bg-black/70 text-white text-[10px] font-semibold">+${photos.length - 1}</span>` : ''}
+            </div>
+          ` : ''}
+        </div>
+      `;
+    }
+
+    /**
+     * ============================================================================
+     * 8. SCREEN 3: CALENDAR
+     * ============================================================================
+     */
+    async function renderCalendar() {
+      const [entries, allPhotos] = await Promise.all([
+        JournalDB.getAllEntries(),
+        JournalDB.getAllPhotos(),
+      ]);
+
+      const entryByDate = {};
+      const photoCountByDate = {};
+      allPhotos.forEach((p) => {
+        photoCountByDate[p.entryDate] = (photoCountByDate[p.entryDate] || 0) + 1;
+      });
+      entries.forEach((e) => {
+        if (isEntryNonEmpty(e, photoCountByDate[e.date] || 0)) {
+          entryByDate[e.date] = e;
+        }
+      });
+
+      const view = state.calendarViewDate;
+      const year = view.getFullYear();
+      const month = view.getMonth();
+      document.getElementById('cal-month-label').textContent = state.lang === 'yue'
+        ? `${year}年${month + 1}月`
+        : view.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+
+      document.getElementById('cal-weekday-headers').innerHTML = t('weekdaysShort')
+        .map((w) => `<div>${w}</div>`).join('');
+
+      const firstDayOfWeek = new Date(year, month, 1).getDay();
+      const daysInMonth = new Date(year, month + 1, 0).getDate();
+      const todayStr = getLocalDateString();
+
+      let cellsHtml = '';
+      for (let i = 0; i < firstDayOfWeek; i++) cellsHtml += `<div class="h-12 sm:h-14"></div>`;
+
+      for (let d = 1; d <= daysInMonth; d++) {
+        const dateStr = `${year}-${String(month + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+        const entry = entryByDate[dateStr];
+        const isToday = dateStr === todayStr;
+        const isSelected = dateStr === state.calendarSelectedDate;
+        const moodObj = entry ? MOOD_META.find((m) => m.level === entry.mood) : null;
+        const dotColor = moodObj ? moodObj.color : '#C86D51';
+
+        cellsHtml += `
+          <button
+            data-cal-date="${dateStr}"
+            class="h-12 sm:h-14 rounded-xl flex flex-col items-center justify-center relative transition border ${
+              isSelected
+                ? 'bg-terracotta-500 text-white border-terracotta-500 shadow-sm'
+                : isToday
+                ? 'bg-terracotta-50 dark:bg-terracotta-500/15 border-terracotta-300 dark:border-terracotta-500/40 font-semibold'
+                : 'border-transparent hover:bg-stone-100 dark:hover:bg-stone-800/70'
+            }"
+          >
+            <span class="text-sm">${d}</span>
+            <div class="flex items-center gap-1 mt-1 h-1.5">
+              ${entry ? `<span class="w-1.5 h-1.5 rounded-full" style="background-color: ${isSelected ? '#ffffff' : dotColor}"></span>` : ''}
+              ${entry?.starred ? `<span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span>` : ''}
+            </div>
+          </button>
+        `;
+      }
+
+      const grid = document.getElementById('calendar-grid');
+      grid.innerHTML = cellsHtml;
+      grid.querySelectorAll('[data-cal-date]').forEach((btn) => {
+        btn.onclick = () => {
+          state.calendarSelectedDate = btn.dataset.calDate;
+          renderCalendar();
+        };
+      });
+
+      const previewEl = document.getElementById('calendar-day-preview');
+      const selDate = state.calendarSelectedDate;
+      const selEntry = entryByDate[selDate];
+      const fmt = formatDisplayDate(selDate);
+
+      if (selEntry) {
+        const loc = getLocalizedEntry(selEntry);
+        const snippet = stripHtml(loc.body);
+        const moodObj = MOOD_META.find((m) => m.level === loc.mood);
+        previewEl.innerHTML = `
+          <div class="flex items-start justify-between gap-4">
+            <div class="space-y-1.5 min-w-0">
+              <div class="text-xs font-semibold text-terracotta-600 dark:text-terracotta-400">${fmt.fullDate}</div>
+              <h4 class="font-serif text-lg font-semibold flex items-center gap-2">
+                ${escapeHtml(loc.title || t('untitledEntry'))}
+                ${moodObj ? `<span>${moodObj.emoji}</span>` : ''}
+              </h4>
+              <p class="text-xs text-stone-500 dark:text-stone-400 line-clamp-2">${escapeHtml(snippet || t('noTextWritten'))}</p>
+            </div>
+            <button id="cal-open-page-btn" class="shrink-0 px-4 py-2 rounded-xl text-xs font-medium bg-stone-900 dark:bg-stone-100 text-white dark:text-stone-900 hover:opacity-90 transition">
+              ${t('openPage')}
+            </button>
+          </div>
+        `;
+      } else {
+        previewEl.innerHTML = `
+          <div class="flex items-center justify-between gap-4">
+            <div>
+              <div class="text-xs font-semibold text-stone-400">${fmt.fullDate}</div>
+              <div class="text-sm font-medium mt-0.5">${t('emptyDayPrompt')}</div>
+            </div>
+            <button id="cal-open-page-btn" class="shrink-0 px-4 py-2 rounded-xl text-xs font-medium bg-terracotta-500 text-white hover:bg-terracotta-600 transition">
+              ${t('openPage')}
+            </button>
+          </div>
+        `;
+      }
+
+      document.getElementById('cal-open-page-btn').onclick = () => openDateInEditor(selDate);
+    }
+
+    /**
+     * ============================================================================
+     * 9. SCREEN 4: SEARCH
+     * ============================================================================
+     */
+    async function renderSearch() {
+      const [entries, allPhotos] = await Promise.all([
+        JournalDB.getAllEntries(),
+        JournalDB.getAllPhotos(),
+      ]);
+
+      const tagSelect = document.getElementById('search-tag');
+      const prevTag = tagSelect.value;
+      const allTags = [...new Set(entries.flatMap((e) => getLocalizedEntry(e).tags || []))].sort();
+      tagSelect.innerHTML = `<option value="">${t('allTags')}</option>` +
+        allTags.map((tg) => `<option value="${escapeHtml(tg)}">#${escapeHtml(tg)}</option>`).join('');
+      tagSelect.value = allTags.includes(prevTag) ? prevTag : '';
+
+      const photoMap = {};
+      allPhotos.forEach((p) => {
+        if (!photoMap[p.entryDate]) photoMap[p.entryDate] = [];
+        photoMap[p.entryDate].push(p);
+      });
+
+      const q = document.getElementById('search-query').value.trim().toLowerCase();
+      const from = document.getElementById('search-from').value;
+      const to = document.getElementById('search-to').value;
+      const mood = document.getElementById('search-mood').value;
+      const tag = document.getElementById('search-tag').value;
+      const starredOnly = document.getElementById('search-starred').checked;
+      const photosOnly = document.getElementById('search-photos').checked;
+
+      const results = entries.filter((e) => {
+        const loc = getLocalizedEntry(e);
+        const photos = photoMap[e.date] || [];
+        if (!isEntryNonEmpty(e, photos.length)) return false;
+        if (from && e.date < from) return false;
+        if (to && e.date > to) return false;
+        if (mood && String(loc.mood) !== mood) return false;
+        if (tag && !(loc.tags || []).includes(tag)) return false;
+        if (starredOnly && !loc.starred) return false;
+        if (photosOnly && photos.length === 0) return false;
+
+        if (q) {
+          const hay = [
+            loc.title || '',
+            stripHtml(loc.body),
+            (loc.tags || []).join(' '),
+            photos.map((p) => getLocalizedPhotoCaption(p, e)).join(' '),
+          ].join(' ').toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+
+      document.getElementById('search-result-count').textContent = state.lang === 'yue'
+        ? `搵到 ${results.length} 篇日記`
+        : `${results.length} ${results.length === 1 ? 'result' : 'results'}`;
+
+      const container = document.getElementById('search-results');
+      if (results.length === 0) {
+        container.innerHTML = `<div class="text-center py-10 text-sm text-stone-400">${t('noMatchingEntries')}</div>`;
+        return;
+      }
+
+      container.innerHTML = results.map((e) => buildEntryCardHtml(e, photoMap[e.date] || [])).join('');
+      container.querySelectorAll('[data-open-date]').forEach((el) => {
+        el.onclick = () => openDateInEditor(el.dataset.openDate);
+      });
+      lucide.createIcons();
+    }
+
+    /**
+     * ============================================================================
+     * 10. SCREEN 5: INSIGHTS
+     * ============================================================================
+     */
+    async function renderInsights() {
+      const [entries, allPhotos] = await Promise.all([
+        JournalDB.getAllEntries(),
+        JournalDB.getAllPhotos(),
+      ]);
+
+      const photoCountByDate = {};
+      allPhotos.forEach((p) => {
+        photoCountByDate[p.entryDate] = (photoCountByDate[p.entryDate] || 0) + 1;
+      });
+
+      const nonEmpty = entries.filter((e) => isEntryNonEmpty(e, photoCountByDate[e.date] || 0));
+      const dateSet = new Set(nonEmpty.map((e) => e.date));
+
+      let currentStreak = 0;
+      let cursor = getLocalDateString();
+      if (!dateSet.has(cursor)) cursor = addDays(cursor, -1);
+      while (dateSet.has(cursor)) {
+        currentStreak++;
+        cursor = addDays(cursor, -1);
+      }
+
+      const sortedDates = [...dateSet].sort();
+      let longestStreak = 0;
+      let run = 0;
+      for (let i = 0; i < sortedDates.length; i++) {
+        run = (i === 0 || addDays(sortedDates[i - 1], 1) === sortedDates[i]) ? run + 1 : 1;
+        if (run > longestStreak) longestStreak = run;
+      }
+
+      const moodEntries = nonEmpty.filter((e) => e.mood !== null);
+      const avgMood = moodEntries.length
+        ? (moodEntries.reduce((s, e) => s + e.mood, 0) / moodEntries.length).toFixed(1)
+        : '—';
+
+      const dayUnit = state.lang === 'yue' ? ' 日' : 'd';
+      document.getElementById('stat-current-streak').textContent = `${currentStreak}${dayUnit}`;
+      document.getElementById('stat-longest-streak').textContent = `${longestStreak}${dayUnit}`;
+      document.getElementById('stat-total-entries').textContent = nonEmpty.length;
+      document.getElementById('stat-total-photos').textContent = allPhotos.length;
+      document.getElementById('stat-avg-mood').textContent = avgMood;
+
+      const isDark = document.documentElement.classList.contains('dark');
+      const gridColor = isDark ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.06)';
+      const textColor = isDark ? '#9ca3af' : '#6b7280';
+
+      // Mood Trend Chart
+      const recentMood = [...moodEntries].sort((a, b) => a.date.localeCompare(b.date)).slice(-14);
+      if (state.charts.mood) state.charts.mood.destroy();
+      state.charts.mood = new Chart(document.getElementById('mood-trend-chart'), {
+        type: 'line',
+        data: {
+          labels: recentMood.map((e) => {
+            const f = formatDisplayDate(e.date);
+            return state.lang === 'yue' ? `${f.shortMonth}${f.dayNum}日` : `${f.shortMonth} ${f.dayNum}`;
+          }),
+          datasets: [{
+            label: t('moodLabel'),
+            data: recentMood.map((e) => e.mood),
+            borderColor: '#C86D51',
+            backgroundColor: 'rgba(200, 109, 81, 0.16)',
+            fill: true,
+            tension: 0.35,
+            pointRadius: 4,
+            pointBackgroundColor: '#C86D51',
+          }],
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              callbacks: {
+                label: (ctx) => `${t('moodLabel')}: ${ctx.raw} (${getMoodLabel(ctx.raw)})`,
+              },
+            },
+          },
+          scales: {
+            y: { min: 1, max: 5, ticks: { stepSize: 1, color: textColor }, grid: { color: gridColor } },
+            x: { ticks: { color: textColor }, grid: { display: false } },
+          },
+        },
+      });
+
+      // Entries per Month Chart
+      const monthCounts = {};
+      const now = new Date();
+      const monthLabels = [];
+      const monthKeys = [];
+      for (let i = 5; i >= 0; i--) {
+        const dt = new Date(now.getFullYear(), now.getMonth() - i, 1);
+        const key = `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}`;
+        monthKeys.push(key);
+        monthLabels.push(state.lang === 'yue' ? `${dt.getMonth() + 1}月` : dt.toLocaleDateString('en-US', { month: 'short' }));
+        monthCounts[key] = 0;
+      }
+      nonEmpty.forEach((e) => {
+        const k = e.date.slice(0, 7);
+        if (k in monthCounts) monthCounts[k]++;
+      });
+
+      if (state.charts.monthly) state.charts.monthly.destroy();
+      state.charts.monthly = new Chart(document.getElementById('entries-month-chart'), {
+        type: 'bar',
+        data: {
+          labels: monthLabels,
+          datasets: [{
+            label: t('statTotalEntries'),
+            data: monthKeys.map((k) => monthCounts[k]),
+            backgroundColor: '#4F46E5',
+            borderRadius: 8,
+          }],
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: {
+            y: { beginAtZero: true, ticks: { stepSize: 1, color: textColor }, grid: { color: gridColor } },
+            x: { ticks: { color: textColor }, grid: { display: false } },
+          },
+        },
+      });
+
+      // Mood Distribution Bars
+      const distEl = document.getElementById('mood-distribution-bars');
+      const totalMoods = moodEntries.length || 1;
+      distEl.innerHTML = [...MOOD_META].reverse().map((m) => {
+        const count = moodEntries.filter((e) => e.mood === m.level).length;
+        const pct = Math.round((count / totalMoods) * 100);
+        return `
+          <div class="flex items-center gap-3 text-xs">
+            <span class="w-24 flex items-center gap-1.5 font-medium truncate">${m.emoji} ${getMoodLabel(m.level)}</span>
+            <div class="flex-1 h-2.5 rounded-full bg-stone-100 dark:bg-stone-800 overflow-hidden">
+              <div class="h-full rounded-full transition-all duration-500" style="width: ${pct}%; background-color: ${m.color}"></div>
+            </div>
+            <span class="w-8 text-right text-stone-500">${count}</span>
+          </div>
+        `;
+      }).join('');
+
+      // Top Tags
+      const tagCounts = {};
+      nonEmpty.forEach((e) => (getLocalizedEntry(e).tags || []).forEach((tg) => { tagCounts[tg] = (tagCounts[tg] || 0) + 1; }));
+      const topTags = Object.entries(tagCounts).sort((a, b) => b[1] - a[1]).slice(0, 8);
+      const topTagsEl = document.getElementById('top-tags-list');
+      topTagsEl.innerHTML = topTags.length
+        ? topTags.map(([tag, count]) => `
+            <div class="flex items-center justify-between text-xs py-1 border-b border-stone-100 dark:border-stone-800/70 last:border-0">
+              <span class="font-medium text-terracotta-600 dark:text-terracotta-400">#${escapeHtml(tag)}</span>
+              <span class="px-2 py-0.5 rounded-full bg-stone-100 dark:bg-stone-800 text-stone-600 dark:text-stone-300 font-semibold">${count}</span>
+            </div>
+          `).join('')
+        : `<p class="text-xs text-stone-400">${t('noTagsUsed')}</p>`;
+    }
+
+    /**
+     * ============================================================================
+     * 11. SCREEN 6: SETTINGS, PIN LOCK & EXPORTS
+     * ============================================================================
+     */
+    async function renderSettings() {
+      const s = state.settings;
+      document.getElementById('setting-pin-toggle').checked = s.pinEnabled;
+      document.getElementById('pin-controls').classList.toggle('hidden', !s.pinEnabled);
+      document.getElementById('sidebar-lock-btn').classList.toggle('hidden', !s.pinEnabled);
+      document.getElementById('mobile-lock-btn').classList.toggle('hidden', !s.pinEnabled);
+      document.getElementById('setting-autolock-toggle').checked = s.autoLockOnHide;
+      document.getElementById('setting-reminder-toggle').checked = s.reminderEnabled;
+      document.getElementById('setting-reminder-time').value = s.reminderTime || '20:00';
+
+      const todayStr = getLocalDateString();
+      if (!document.getElementById('pdf-to-date').value) {
+        document.getElementById('pdf-to-date').value = todayStr;
+        document.getElementById('pdf-from-date').value = addDays(todayStr, -30);
+      }
+
+      const mb = await JournalDB.estimateStorageMB();
+      document.getElementById('storage-usage-badge').textContent = state.lang === 'yue' ? `已用 ${mb} MB` : `${mb} MB used`;
+    }
+
+    function openPinOverlay(mode) {
+      state.pinMode = mode;
+      state.pinBuffer = '';
+      state.pinFirstEntry = '';
+      document.getElementById('pin-error').textContent = '';
+      document.getElementById('pin-cancel-btn').classList.toggle('hidden', mode === 'unlock');
+
+      if (mode === 'unlock') {
+        state.isLocked = true;
+        document.getElementById('pin-title').textContent = t('pinUnlockTitle');
+        document.getElementById('pin-subtitle').textContent = t('pinUnlockSub');
+      } else {
+        document.getElementById('pin-title').textContent = mode === 'setup' ? t('pinSetupTitle') : t('pinChangeTitle');
+        document.getElementById('pin-subtitle').textContent = t('pinNewSub');
+      }
+      updatePinDots();
+      document.getElementById('pin-overlay').classList.remove('hidden');
+    }
+
+    function updatePinDots() {
+      document.querySelectorAll('#pin-dots > div').forEach((dot, idx) => {
+        const filled = idx < state.pinBuffer.length;
+        dot.classList.toggle('bg-terracotta-500', filled);
+        dot.classList.toggle('border-terracotta-500', filled);
+      });
+    }
+
+    async function handlePinDigit(digit) {
+      if (state.pinBuffer.length >= 4) return;
+      state.pinBuffer += digit;
+      updatePinDots();
+
+      if (state.pinBuffer.length === 4) {
+        if (state.pinMode === 'unlock') {
+          if (state.pinBuffer === state.settings.pinCode) {
+            state.isLocked = false;
+            document.getElementById('pin-overlay').classList.add('hidden');
+          } else {
+            document.getElementById('pin-error').textContent = t('pinWrong');
+            state.pinBuffer = '';
+            setTimeout(updatePinDots, 250);
+          }
+        } else {
+          if (!state.pinFirstEntry) {
+            state.pinFirstEntry = state.pinBuffer;
+            state.pinBuffer = '';
+            document.getElementById('pin-subtitle').textContent = t('pinConfirmSub');
+            document.getElementById('pin-error').textContent = '';
+            setTimeout(updatePinDots, 150);
+          } else if (state.pinFirstEntry === state.pinBuffer) {
+            state.settings.pinEnabled = true;
+            state.settings.pinCode = state.pinBuffer;
+            await JournalDB.saveSettings(state.settings);
+            document.getElementById('pin-overlay').classList.add('hidden');
+            renderSettings();
+            showToast(t('pinSaved'), 'success');
+          } else {
+            document.getElementById('pin-error').textContent = t('pinMismatch');
+            state.pinFirstEntry = '';
+            state.pinBuffer = '';
+            document.getElementById('pin-subtitle').textContent = t('pinNewSub');
+            setTimeout(updatePinDots, 250);
+          }
+        }
+      }
+    }
+
+    function downloadFile(filename, content, mimeType) {
+      const blob = new Blob([content], { type: mimeType });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    /**
+     * ============================================================================
+     * 12. EVENT LISTENERS & BOOTSTRAP
+     * ============================================================================
+     */
+    function bindEvents() {
+      // Bilingual Toggle Buttons (Header, Sidebar, Settings)
+      document.querySelectorAll('[data-set-lang]').forEach((btn) => {
+        btn.onclick = () => applyLanguage(btn.dataset.setLang, true);
+      });
+
+      // Navigation
+      document.querySelectorAll('[data-nav]').forEach((btn) => {
+        btn.onclick = () => switchScreen(btn.dataset.nav);
+      });
+
+      // Collapsible Desktop Sidebar
+      document.getElementById('toggle-sidebar-btn').onclick = () => {
+        const sb = document.getElementById('desktop-sidebar');
+        const collapsed = sb.classList.toggle('w-20');
+        sb.classList.toggle('w-64', !collapsed);
+        sb.querySelectorAll('.sidebar-label').forEach((el) => el.classList.toggle('hidden', collapsed));
+      };
+
+      // Theme & Lock
+      const toggleTheme = async () => {
+        state.settings.theme = state.settings.theme === 'dark' ? 'light' : 'dark';
+        await JournalDB.saveSettings(state.settings);
+        applyTheme(state.settings.theme);
+      };
+      document.getElementById('sidebar-theme-btn').onclick = toggleTheme;
+      document.getElementById('settings-theme-toggle').onclick = toggleTheme;
+      document.getElementById('sidebar-lock-btn').onclick = () => openPinOverlay('unlock');
+      document.getElementById('mobile-lock-btn').onclick = () => openPinOverlay('unlock');
+
+      // Editor date navigation
+      document.getElementById('prev-day-btn').onclick = () => loadEditorForDate(addDays(state.selectedDate, -1));
+      document.getElementById('next-day-btn').onclick = () => loadEditorForDate(addDays(state.selectedDate, 1));
+      document.getElementById('jump-today-btn').onclick = () => loadEditorForDate(getLocalDateString());
+
+      // Editor inputs
+      document.getElementById('editor-title').oninput = scheduleAutosave;
+      document.getElementById('editor-body').oninput = () => {
+        updateWordCount();
+        scheduleAutosave();
+      };
+
+      // Star toggle
+      document.getElementById('star-entry-btn').onclick = async () => {
+        state.currentEntry.starred = !state.currentEntry.starred;
+        await JournalDB.saveEntry(state.currentEntry);
+        updateStarButton();
+      };
+
+      // Formatting toolbar
+      document.querySelectorAll('.fmt-btn').forEach((btn) => {
+        btn.onclick = () => {
+          document.getElementById('editor-body').focus();
+          document.execCommand(btn.dataset.cmd, false, null);
+          scheduleAutosave();
+        };
+      });
+      document.getElementById('fmt-quote-btn').onclick = () => {
+        document.getElementById('editor-body').focus();
+        document.execCommand('formatBlock', false, 'blockquote');
+        scheduleAutosave();
+      };
+      document.getElementById('fmt-checklist-btn').onclick = () => {
+        const body = document.getElementById('editor-body');
+        body.focus();
+        const item = `<div class="checklist-item"><input type="checkbox" onclick="this.checked ? this.setAttribute('checked','true') : this.removeAttribute('checked')" /><span>${t('checklistDefault')}</span></div>`;
+        document.execCommand('insertHTML', false, item);
+        scheduleAutosave();
+      };
+
+      // Tags
+      document.getElementById('add-tag-btn').onclick = () => {
+        const inp = document.getElementById('tag-input');
+        addTagToCurrentEntry(inp.value);
+        inp.value = '';
+      };
+      document.getElementById('tag-input').onkeydown = (e) => {
+        if (e.key === 'Enter' || e.key === ',') {
+          e.preventDefault();
+          addTagToCurrentEntry(e.target.value);
+          e.target.value = '';
+        }
+      };
+
+      // Multi-photo upload
+      document.getElementById('photo-upload-input').onchange = async (e) => {
+        const files = [...e.target.files];
+        if (!files.length) return;
+        let added = 0;
+        for (const file of files) {
+          try {
+            const dataUrl = await compressImageFile(file, 1600, 0.82);
+            const photo = {
+              id: `photo_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+              entryDate: state.currentEntry.date,
+              dataUrl,
+              caption: '',
+              sortOrder: state.currentPhotos.length + added,
+              createdAt: new Date().toISOString(),
+            };
+            await JournalDB.savePhoto(photo);
+            state.currentPhotos.push(photo);
+            added++;
+          } catch (err) {
+            showToast(t('toastPhotoErr'), 'error');
+          }
+        }
+        e.target.value = '';
+        renderPhotoStrip();
+        if (added > 0) {
+          showToast(state.lang === 'yue' ? `已壓縮並加入 ${added} 張相片` : `Added & compressed ${added} ${added === 1 ? 'photo' : 'photos'}`, 'success');
+        }
+      };
+
+      // Lightbox controls
+      document.getElementById('lightbox-close').onclick = () => document.getElementById('lightbox-modal').classList.add('hidden');
+      document.getElementById('lightbox-caption').oninput = async (e) => {
+        const p = state.currentPhotos.find((x) => x.id === state.lightboxPhotoId);
+        if (!p) return;
+        p.caption = e.target.value;
+        p.isSamplePhoto = false;
+        await JournalDB.savePhoto(p);
+        renderPhotoStrip();
+      };
+      const movePhoto = async (delta) => {
+        const idx = state.currentPhotos.findIndex((x) => x.id === state.lightboxPhotoId);
+        const target = idx + delta;
+        if (idx < 0 || target < 0 || target >= state.currentPhotos.length) return;
+        const [item] = state.currentPhotos.splice(idx, 1);
+        state.currentPhotos.splice(target, 0, item);
+        for (let i = 0; i < state.currentPhotos.length; i++) {
+          state.currentPhotos[i].sortOrder = i;
+          await JournalDB.savePhoto(state.currentPhotos[i]);
+        }
+        renderPhotoStrip();
+      };
+      document.getElementById('lightbox-move-left').onclick = () => movePhoto(-1);
+      document.getElementById('lightbox-move-right').onclick = () => movePhoto(1);
+      document.getElementById('lightbox-delete').onclick = async () => {
+        await JournalDB.deletePhoto(state.lightboxPhotoId);
+        state.currentPhotos = state.currentPhotos.filter((x) => x.id !== state.lightboxPhotoId);
+        document.getElementById('lightbox-modal').classList.add('hidden');
+        renderPhotoStrip();
+        showToast(t('toastPhotoDeleted'));
+      };
+
+      // Calendar navigation
+      document.getElementById('cal-prev-month').onclick = () => {
+        state.calendarViewDate = new Date(state.calendarViewDate.getFullYear(), state.calendarViewDate.getMonth() - 1, 1);
+        renderCalendar();
+      };
+      document.getElementById('cal-next-month').onclick = () => {
+        state.calendarViewDate = new Date(state.calendarViewDate.getFullYear(), state.calendarViewDate.getMonth() + 1, 1);
+        renderCalendar();
+      };
+      document.getElementById('cal-today-btn').onclick = () => {
+        state.calendarViewDate = new Date();
+        state.calendarSelectedDate = getLocalDateString();
+        renderCalendar();
+      };
+
+      // Search filters
+      ['search-query', 'search-from', 'search-to', 'search-mood', 'search-tag', 'search-starred', 'search-photos'].forEach((id) => {
+        document.getElementById(id).oninput = renderSearch;
+        document.getElementById(id).onchange = renderSearch;
+      });
+      document.getElementById('search-clear-btn').onclick = () => {
+        document.getElementById('search-query').value = '';
+        document.getElementById('search-from').value = '';
+        document.getElementById('search-to').value = '';
+        document.getElementById('search-mood').value = '';
+        document.getElementById('search-tag').value = '';
+        document.getElementById('search-starred').checked = false;
+        document.getElementById('search-photos').checked = false;
+        renderSearch();
+      };
+
+      // PIN settings & keypad
+      document.getElementById('setting-pin-toggle').onchange = async (e) => {
+        if (e.target.checked) {
+          e.target.checked = false;
+          openPinOverlay('setup');
+        } else {
+          state.settings.pinEnabled = false;
+          state.settings.pinCode = '';
+          await JournalDB.saveSettings(state.settings);
+          renderSettings();
+          showToast(t('pinDisabled'));
+        }
+      };
+      document.getElementById('change-pin-btn').onclick = () => openPinOverlay('change');
+      document.getElementById('lock-now-btn').onclick = () => openPinOverlay('unlock');
+      document.getElementById('setting-autolock-toggle').onchange = async (e) => {
+        state.settings.autoLockOnHide = e.target.checked;
+        await JournalDB.saveSettings(state.settings);
+      };
+      document.querySelectorAll('.pin-key').forEach((btn) => {
+        btn.onclick = () => handlePinDigit(btn.dataset.pin);
+      });
+      document.getElementById('pin-backspace-btn').onclick = () => {
+        state.pinBuffer = state.pinBuffer.slice(0, -1);
+        updatePinDots();
+      };
+      document.getElementById('pin-cancel-btn').onclick = () => {
+        document.getElementById('pin-overlay').classList.add('hidden');
+      };
+
+      document.addEventListener('visibilitychange', () => {
+        if (document.hidden && state.settings?.pinEnabled && state.settings?.autoLockOnHide && !state.isLocked) {
+          openPinOverlay('unlock');
+        }
+      });
+
+      // Reminders
+      document.getElementById('setting-reminder-toggle').onchange = async (e) => {
+        state.settings.reminderEnabled = e.target.checked;
+        await JournalDB.saveSettings(state.settings);
+        showToast(
+          e.target.checked
+            ? (state.lang === 'yue' ? `已設定每日 ${state.settings.reminderTime} 提醒` : `Daily reminder set for ${state.settings.reminderTime}`)
+            : (state.lang === 'yue' ? '已關閉每日提醒' : 'Daily reminder turned off')
+        );
+      };
+      document.getElementById('setting-reminder-time').onchange = async (e) => {
+        state.settings.reminderTime = e.target.value;
+        await JournalDB.saveSettings(state.settings);
+      };
+      document.getElementById('test-notification-btn').onclick = async () => {
+        if ('Notification' in window) {
+          let perm = Notification.permission;
+          if (perm === 'default') perm = await Notification.requestPermission();
+          if (perm === 'granted') {
+            new Notification(t('appName'), { body: t('toastReminderBody') });
+            return;
+          }
+        }
+        showToast(t('toastReminderBody'), 'info');
+      };
+
+      // Export PDF
+      document.getElementById('export-pdf-btn').onclick = async () => {
+        const from = document.getElementById('pdf-from-date').value;
+        const to = document.getElementById('pdf-to-date').value;
+        const [entries, photos] = await Promise.all([JournalDB.getAllEntries(), JournalDB.getAllPhotos()]);
+        const photoMap = {};
+        photos.forEach((p) => {
+          if (!photoMap[p.entryDate]) photoMap[p.entryDate] = [];
+          photoMap[p.entryDate].push(p);
+        });
+
+        const filtered = entries
+          .filter((e) => isEntryNonEmpty(e, (photoMap[e.date] || []).length))
+          .filter((e) => (!from || e.date >= from) && (!to || e.date <= to))
+          .sort((a, b) => a.date.localeCompare(b.date));
+
+        if (!filtered.length) {
+          showToast(t('toastNoPdfEntries'), 'error');
+          return;
+        }
+
+        const printArea = document.getElementById('print-area');
+        printArea.innerHTML = `
+          <div style="margin-bottom: 24px; border-bottom: 2px solid #111; padding-bottom: 12px;">
+            <h1 style="font-size: 26px; font-weight: 700;">${t('appName')}</h1>
+            <p style="font-size: 12px; color: #555;">${from || ''} — ${to || ''} • ${filtered.length} ${state.lang === 'yue' ? '篇日記' : 'entries'}</p>
+          </div>
+          ${filtered.map((e) => {
+            const loc = getLocalizedEntry(e);
+            const fmt = formatDisplayDate(e.date);
+            const mood = MOOD_META.find((m) => m.level === loc.mood);
+            const ePhotos = photoMap[e.date] || [];
+            return `
+              <div class="print-entry">
+                <div style="font-size: 11px; color: #666;">${fmt.fullDate} ${mood ? '• ' + mood.emoji + ' ' + getMoodLabel(mood.level) : ''}</div>
+                <h2 style="font-size: 20px; font-weight: 600; margin: 4px 0 8px;">${escapeHtml(loc.title || t('untitledEntry'))}</h2>
+                <div style="font-size: 14px; line-height: 1.6;">${loc.body || ''}</div>
+                ${(loc.tags && loc.tags.length) ? `<div style="margin-top: 8px; font-size: 11px; color: #666;">${t('tagsLabel')}: ${loc.tags.map((tg) => '#' + escapeHtml(tg)).join(', ')}</div>` : ''}
+                ${ePhotos.length ? `
+                  <div style="display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px;">
+                    ${ePhotos.map((p) => `<img src="${p.dataUrl}" style="height: 140px; width: auto; border-radius: 6px; object-fit: cover;" />`).join('')}
+                  </div>
+                ` : ''}
+              </div>
+            `;
+          }).join('')}
+        `;
+        window.print();
+      };
+
+      // Export JSON Backup
+      document.getElementById('export-json-btn').onclick = async () => {
+        const [entries, photos, settings] = await Promise.all([
+          JournalDB.getAllEntries(),
+          JournalDB.getAllPhotos(),
+          JournalDB.getSettings(),
+        ]);
+        const payload = { version: 2, exportedAt: new Date().toISOString(), entries, photos, settings };
+        downloadFile(`daily-journal-backup-${getLocalDateString()}.json`, JSON.stringify(payload, null, 2), 'application/json');
+        showToast(t('toastJsonExported'), 'success');
+      };
+
+      // Export CSV
+      document.getElementById('export-csv-btn').onclick = async () => {
+        const entries = await JournalDB.getAllEntries();
+        const header = ['date', 'title', 'mood', 'starred', 'tags', 'body'];
+        const rows = entries.map((e) => {
+          const loc = getLocalizedEntry(e);
+          return [
+            e.date,
+            `"${(loc.title || '').replace(/"/g, '""')}"`,
+            loc.mood ?? '',
+            loc.starred ? 'true' : 'false',
+            `"${(loc.tags || []).join('; ')}"`,
+            `"${stripHtml(loc.body).replace(/"/g, '""')}"`,
+          ].join(',');
+        });
+        downloadFile(`daily-journal-entries-${getLocalDateString()}.csv`, '\uFEFF' + [header.join(','), ...rows].join('\n'), 'text/csv;charset=utf-8');
+        showToast(t('toastCsvExported'), 'success');
+      };
+
+      // Import JSON Restore
+      document.getElementById('import-json-input').onchange = async (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        const ok = await showConfirm(t('confirmRestoreTitle'), t('confirmRestoreMsg'));
+        if (!ok) {
+          e.target.value = '';
+          return;
+        }
+        try {
+          const data = JSON.parse(await file.text());
+          if (!Array.isArray(data.entries)) throw new Error('Invalid');
+          await JournalDB.clearAllData();
+          for (const entry of data.entries) await JournalDB.saveEntry(entry);
+          for (const photo of (data.photos || [])) await JournalDB.savePhoto(photo);
+          if (data.settings) {
+            state.settings = Object.assign(state.settings, data.settings);
+            await JournalDB.saveSettings(state.settings);
+            applyTheme(state.settings.theme);
+            await applyLanguage(state.settings.lang || 'en', false);
+          }
+          showToast(state.lang === 'yue' ? `已還原 ${data.entries.length} 篇日記` : `Restored ${data.entries.length} entries`, 'success');
+          await renderSettings();
+        } catch (err) {
+          showToast(t('toastInvalidJson'), 'error');
+        }
+        e.target.value = '';
+      };
+
+      // Remove Sample Entries
+      document.getElementById('clear-sample-btn').onclick = async () => {
+        const ok = await showConfirm(t('confirmRemoveSampleTitle'), t('confirmRemoveSampleMsg'));
+        if (!ok) return;
+        const [entries, photos] = await Promise.all([JournalDB.getAllEntries(), JournalDB.getAllPhotos()]);
+        const sampleDates = new Set(entries.filter((e) => e.isSample).map((e) => e.date));
+        for (const d of sampleDates) await JournalDB.deleteEntry(d);
+        for (const p of photos) {
+          if (sampleDates.has(p.entryDate)) await JournalDB.deletePhoto(p.id);
+        }
+        showToast(state.lang === 'yue' ? `已刪除 ${sampleDates.size} 篇示範日記` : `Removed ${sampleDates.size} sample entries`, 'success');
+        await renderSettings();
+      };
+
+      // Reset All Data
+      document.getElementById('reset-all-btn').onclick = async () => {
+        const ok = await showConfirm(t('confirmResetTitle'), t('confirmResetMsg'));
+        if (!ok) return;
+        await JournalDB.clearAllData();
+        showToast(t('toastAllCleared'));
+        await renderSettings();
+      };
+    }
+
+    // Boot Application
+    window.addEventListener('DOMContentLoaded', async () => {
+      try {
+        setupMobileAppIconsAndManifest();
+        await JournalDB.init();
+        await cleanupLegacySampleData();
+        state.settings = await JournalDB.getSettings();
+        state.lang = state.settings.lang || 'en';
+        applyTheme(state.settings.theme);
+        bindEvents();
+        lucide.createIcons();
+
+        await applyLanguage(state.lang, false);
+
+        if (state.settings.pinEnabled && state.settings.pinCode) {
+          openPinOverlay('unlock');
+        }
+
+        await switchScreen('today');
+      } catch (err) {
+        console.error('Failed to initialize Daily Journal:', err);
+        showToast('Error initializing local database', 'error');
+      }
+    });
+  </script>
+</body>
+</html>
